@@ -1,0 +1,16 @@
+#!/bin/sh
+#
+# 路由器固件默认配置：设默认主题 + LAN 管理 IP 192.168.6.2。
+# 保留 OpenWrt 默认的 WAN / NAT / DHCP / 无线配置。
+#
+
+# 管理 IP（改这里可换默认地址）
+IPADDR='192.168.6.2'
+
+uci set network.lan.ipaddr="$IPADDR"
+uci set luci.main.mediaurlbase='/luci-static/7dollar'
+
+uci commit network
+uci commit luci
+
+exit 0

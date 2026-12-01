@@ -1,0 +1,55 @@
+#!/bin/sh
+#
+# 通用纯交换机默认配置（x86 / MT7621 DSA / armsr 均适用）
+# 首次开机由 /etc/init.d/boot 执行一次后自动删除。
+# 效果：所有物理网口并入 br-lan（无 WAN）、关 DHCP、
+#       静态管理 IP 192.168.6.5、7Dollar 设为默认主题。
+#
+
+# ---------- 1. 找到 br-lan 所属的 device 段 ----------
+BR_IDX=""
+i=0
+while uci -q get network.@device[$i].name >/dev/null 2>&1; do
+    if [ "$(uci -q get network.@device[$i].name)" = "br-lan" ]; then
+        BR_IDX="$i"
+        break
+    fi
+    i=$((i+1))
+done
+
+add_port() {
+    [ -z "$BR_IDX" ] && return 0
+    uci add_list network.@device[$BR_IDX].ports="$1"
+}
+
+# ---------- 2. 把 wan 占用的物理口并入 br-lan ----------
+WANDEV=$(uci -q get network.wan.device)
+[ -n "$WANDEV" ] && add_port "$WANDEV"
+
+# ---------- 3. x86：把其余 eth 口也并入（DSA/armsr 无 ethX 会自然跳过）----------
+for p in eth1 eth2 eth3 eth4 eth5 eth6 eth7; do
+    [ -d "/sys/class/net/$p" ] && add_port "$p"
+done
+
+# ---------- 4. lan 设为静态管理 IP ----------
+uci set network.lan.proto='static'
+uci set network.lan.ipaddr='192.168.6.5'
+uci set network.lan.netmask='255.255.255.0'
+uci -q delete network.lan.gateway
+uci -q delete network.lan.dns
+
+# ---------- 5. 删除 WAN / WAN6 ----------
+uci -q delete network.wan
+uci -q delete network.wan6
+
+# ---------- 6. 关 DHCP（纯交换机，地址由上级路由分配）----------
+uci -q set dhcp.lan.ignore='1'
+
+# ---------- 7. 设置 7Dollar 为默认主题 ----------
+uci set luci.main.mediaurlbase='/luci-static/7dollar'
+
+uci commit network
+uci commit dhcp
+uci commit luci
+
+exit 0

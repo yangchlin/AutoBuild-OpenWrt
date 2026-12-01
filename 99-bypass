@@ -1,0 +1,66 @@
+#!/bin/sh
+#
+# 旁路由（旁路网关）默认配置：
+#   - 无 WAN，所有网口 + WiFi 并入 br-lan，流量全走 LAN
+#   - LAN 静态 IP 192.168.6.2，网关/DNS 指向主路由 192.168.6.1
+#   - 关 DHCP（由主路由分配），开启 IPv4 转发
+#   - 7Dollar 设为默认主题
+#
+# 改主路由地址：改下方 GATEWAY / IPADDR 即可。
+
+GATEWAY='192.168.6.1'   # 主路由 IP
+IPADDR='192.168.6.2'    # 本旁路由 IP
+NETMASK='255.255.255.0'
+
+# ---------- 1. 找 br-lan 的 device 段 ----------
+BR_IDX=""
+i=0
+while uci -q get network.@device[$i].name >/dev/null 2>&1; do
+    if [ "$(uci -q get network.@device[$i].name)" = "br-lan" ]; then
+        BR_IDX="$i"
+        break
+    fi
+    i=$((i+1))
+done
+
+add_port() {
+    [ -z "$BR_IDX" ] && return 0
+    uci add_list network.@device[$BR_IDX].ports="$1"
+}
+
+# ---------- 2. 把 wan 占用的物理口并入 br-lan ----------
+WANDEV=$(uci -q get network.wan.device)
+[ -n "$WANDEV" ] && add_port "$WANDEV"
+
+# ---------- 3. x86：其余 eth 口也并入（DSA/WiFi 设备无 ethX 会自然跳过）----------
+for p in eth1 eth2 eth3 eth4 eth5 eth6 eth7; do
+    [ -d "/sys/class/net/$p" ] && add_port "$p"
+done
+
+# ---------- 4. 删除 WAN / WAN6 ----------
+uci -q delete network.wan
+uci -q delete network.wan6
+
+# ---------- 5. LAN 静态 IP + 网关 + DNS（指向主路由）----------
+uci set network.lan.proto='static'
+uci set network.lan.ipaddr="$IPADDR"
+uci set network.lan.netmask="$NETMASK"
+uci set network.lan.gateway="$GATEWAY"
+uci set network.lan.dns="$GATEWAY"
+uci -q delete network.lan.delegate
+
+# ---------- 6. 关 DHCP（由主路由分配）----------
+uci -q set dhcp.lan.ignore='1'
+
+# ---------- 7. 开启 IPv4 转发（旁路由核心，持久化）----------
+mkdir -p /etc/sysctl.d
+echo 'net.ipv4.ip_forward=1' > /etc/sysctl.d/99-bypass.conf
+
+# ---------- 8. 7Dollar 默认主题 ----------
+uci set luci.main.mediaurlbase='/luci-static/7dollar'
+
+uci commit network
+uci commit dhcp
+uci commit luci
+
+exit 0

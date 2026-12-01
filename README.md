@@ -1,2 +1,52 @@
-# autobuild-openwrt
-根据配置自动编译纯交换机固件或者路由（旁路由）固件
+# ImmortalWrt 25.12 固件（GitHub Actions 云编译）
+
+使用 GitHub Actions 一键编译 [ImmortalWrt 25.12](https://github.com/immortalwrt/immortalwrt) 固件，
+默认主题为 [7Dollar](https://github.com/itsmaiGe/luci-theme-7dollar)。提供「纯交换机」「路由器」「旁路由」三类配置。
+
+## 支持设备
+
+| 类型 | 设备 | 配置文件 | WiFi |
+| --- | --- | --- | --- |
+| 交换机 | x86_64（裸机 + PVE/VMware/ISO） | `x86_64-switch.config` | 无 |
+| 交换机 | 小米 CR660X | `CR660X-switch.config` | 有（MT7915 WiFi6） |
+| 交换机 | 新路由 3 D2 | `Newifi_D2-switch.config` | 有（MT7603E + MT7612E） |
+| 路由器 | x86_64 软路由 | `x86_64.config` | 无 |
+| 路由器 | 小米 CR660X | `CR660X.config` | 有（MT7915 WiFi6） |
+| 路由器 | 新路由 3 D2 | `Newifi_D2.config` | 有（MT7603E + MT7612E） |
+| 旁路由 | x86_64 | `x86_64-bypass.config` | 无 |
+| 旁路由 | 小米 CR660X | `CR660X-bypass.config` | 有（MT7915 WiFi6） |
+| 旁路由 | 新路由 3 D2 | `Newifi_D2-bypass.config` | 有（MT7603E + MT7612E） |
+
+## 用法
+
+1. 把本仓库推送到 GitHub；
+2. 打开 **Actions → 编译 ImmortalWrt 25.12 固件 → Run workflow**；
+3. 下拉选择设备（`-switch` 交换机 / `-bypass` 旁路由 / 其余路由器），点击运行；
+4. 编译完成后，在运行页下载固件（Artifacts，保留 30 天）。
+
+## 三类固件的默认行为
+
+**纯交换机（`*-switch.config`，由 `99-switch` 设置）**
+- 所有物理网口并入 `br-lan`，无 WAN；
+- 关闭 DHCP，管理 IP `192.168.6.5`；
+- WiFi 设备默认把无线桥进 `br-lan`。
+
+**路由器（`*.config`，由 `99-router` 设置）**
+- 保留 WAN / NAT / DHCP / PPPoE；
+- 管理 IP `192.168.6.2`；
+- 预装常用插件（无科学上网）：DDNS、UPnP、Samba、网络唤醒、Web 终端、
+  流量监控、多 WAN（mwan3）、内网穿透（frpc）、磁盘管理等。
+
+**旁路由（`*-bypass.config`，由 `99-bypass` 设置）**
+- 无 WAN，所有网口 + WiFi 并入 `br-lan`，流量全走 LAN；
+- 管理 IP `192.168.6.2`，网关 / DNS 指向主路由 `192.168.6.1`（改 `99-bypass` 里的变量即可）；
+- 关闭 DHCP（由主路由分配），开启 IPv4 转发；
+- 预装插件：Samba、网络唤醒、Web 终端、流量监控、内网穿透（frpc）、磁盘管理等。
+
+## 目录说明
+
+- `.github/workflows/Build.yml` — 唯一编译工作流；
+- `*-switch.config` — 纯交换机配置；
+- `*.config` — 路由器配置；
+- `*-bypass.config` — 旁路由配置；
+- `99-switch` / `99-router` / `99-bypass` — 三类固件的首次开机默认配置脚本。
