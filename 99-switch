@@ -31,10 +31,10 @@ for p in eth1 eth2 eth3 eth4 eth5 eth6 eth7; do
     [ -d "/sys/class/net/$p" ] && add_port "$p"
 done
 
-# ---------- 4. lan 设为静态管理 IP ----------
+# ---------- 4. lan 设为静态管理 IP（CIDR 写法）----------
 uci set network.lan.proto='static'
-uci set network.lan.ipaddr='192.168.6.5'
-uci set network.lan.netmask='255.255.255.0'
+uci set network.lan.ipaddr='192.168.6.5/24'
+uci -q delete network.lan.netmask
 uci -q delete network.lan.gateway
 uci -q delete network.lan.dns
 
@@ -47,6 +47,32 @@ uci -q set dhcp.lan.ignore='1'
 
 # ---------- 7. 设置 7Dollar 为默认主题 ----------
 uci set luci.main.mediaurlbase='/luci-static/7dollar'
+
+# ---------- 8. WiFi 默认 SSID / 密码（2.4G / 5G 分开；无无线网卡自动跳过）----------
+WIFI_SSID_2G='MyHome'             # 2.4G WiFi 名
+WIFI_SSID_5G='MyHome-5G'          # 5G WiFi 名
+WIFI_PASS='12345467890'           # WiFi 密码
+if [ -n "$(ls /sys/class/ieee80211/ 2>/dev/null)" ]; then
+    /sbin/wifi config 2>/dev/null || true
+    i=0
+    while uci -q get "wireless.default_radio$i.device" >/dev/null 2>&1; do
+        dev=$(uci -q get "wireless.default_radio$i.device")
+        band=$(uci -q get "wireless.$dev.band")
+        ssid="$WIFI_SSID_2G"
+        [ "$band" = "5g" ] && ssid="$WIFI_SSID_5G"
+        uci set "wireless.default_radio$i.ssid"="$ssid"
+        uci set "wireless.default_radio$i.disabled"='0'
+        if [ -n "$WIFI_PASS" ]; then
+            uci set "wireless.default_radio$i.encryption"='psk2'
+            uci set "wireless.default_radio$i.key"="$WIFI_PASS"
+        else
+            uci set "wireless.default_radio$i.encryption"='none'
+            uci -q delete "wireless.default_radio$i.key"
+        fi
+        i=$((i+1))
+    done
+    uci commit wireless
+fi
 
 uci commit network
 uci commit dhcp

@@ -4,11 +4,38 @@
 # 保留 OpenWrt 默认的 WAN / NAT / DHCP / 无线配置。
 #
 
-# 管理 IP（改这里可换默认地址）
-IPADDR='192.168.6.2'
+# 管理 IP（改这里可换默认地址，CIDR 写法）
+IPADDR='192.168.6.2/24'
 
 uci set network.lan.ipaddr="$IPADDR"
+uci -q delete network.lan.netmask
 uci set luci.main.mediaurlbase='/luci-static/7dollar'
+
+# ---------- WiFi 默认 SSID / 密码（2.4G / 5G 分开；无无线网卡自动跳过）----------
+WIFI_SSID_2G='MyHome'             # 2.4G WiFi 名
+WIFI_SSID_5G='MyHome-5G'          # 5G WiFi 名
+WIFI_PASS='12345467890'           # WiFi 密码
+if [ -n "$(ls /sys/class/ieee80211/ 2>/dev/null)" ]; then
+    /sbin/wifi config 2>/dev/null || true
+    i=0
+    while uci -q get "wireless.default_radio$i.device" >/dev/null 2>&1; do
+        dev=$(uci -q get "wireless.default_radio$i.device")
+        band=$(uci -q get "wireless.$dev.band")
+        ssid="$WIFI_SSID_2G"
+        [ "$band" = "5g" ] && ssid="$WIFI_SSID_5G"
+        uci set "wireless.default_radio$i.ssid"="$ssid"
+        uci set "wireless.default_radio$i.disabled"='0'
+        if [ -n "$WIFI_PASS" ]; then
+            uci set "wireless.default_radio$i.encryption"='psk2'
+            uci set "wireless.default_radio$i.key"="$WIFI_PASS"
+        else
+            uci set "wireless.default_radio$i.encryption"='none'
+            uci -q delete "wireless.default_radio$i.key"
+        fi
+        i=$((i+1))
+    done
+    uci commit wireless
+fi
 
 uci commit network
 uci commit luci

@@ -8,9 +8,8 @@
 #
 # 改主路由地址：改下方 GATEWAY / IPADDR 即可。
 
-GATEWAY='192.168.6.1'   # 主路由 IP
-IPADDR='192.168.6.2'    # 本旁路由 IP
-NETMASK='255.255.255.0'
+GATEWAY='192.168.6.1'      # 主路由 IP
+IPADDR='192.168.6.2/24'    # 本旁路由 IP（CIDR 写法）
 
 # ---------- 1. 找 br-lan 的 device 段 ----------
 BR_IDX=""
@@ -44,7 +43,7 @@ uci -q delete network.wan6
 # ---------- 5. LAN 静态 IP + 网关 + DNS（指向主路由）----------
 uci set network.lan.proto='static'
 uci set network.lan.ipaddr="$IPADDR"
-uci set network.lan.netmask="$NETMASK"
+uci -q delete network.lan.netmask
 uci set network.lan.gateway="$GATEWAY"
 uci set network.lan.dns="$GATEWAY"
 uci -q delete network.lan.delegate
@@ -58,6 +57,32 @@ echo 'net.ipv4.ip_forward=1' > /etc/sysctl.d/99-bypass.conf
 
 # ---------- 8. 7Dollar 默认主题 ----------
 uci set luci.main.mediaurlbase='/luci-static/7dollar'
+
+# ---------- 9. WiFi 默认 SSID / 密码（2.4G / 5G 分开；无无线网卡自动跳过）----------
+WIFI_SSID_2G='MyHome'             # 2.4G WiFi 名
+WIFI_SSID_5G='MyHome-5G'          # 5G WiFi 名
+WIFI_PASS='12345467890'           # WiFi 密码
+if [ -n "$(ls /sys/class/ieee80211/ 2>/dev/null)" ]; then
+    /sbin/wifi config 2>/dev/null || true
+    i=0
+    while uci -q get "wireless.default_radio$i.device" >/dev/null 2>&1; do
+        dev=$(uci -q get "wireless.default_radio$i.device")
+        band=$(uci -q get "wireless.$dev.band")
+        ssid="$WIFI_SSID_2G"
+        [ "$band" = "5g" ] && ssid="$WIFI_SSID_5G"
+        uci set "wireless.default_radio$i.ssid"="$ssid"
+        uci set "wireless.default_radio$i.disabled"='0'
+        if [ -n "$WIFI_PASS" ]; then
+            uci set "wireless.default_radio$i.encryption"='psk2'
+            uci set "wireless.default_radio$i.key"="$WIFI_PASS"
+        else
+            uci set "wireless.default_radio$i.encryption"='none'
+            uci -q delete "wireless.default_radio$i.key"
+        fi
+        i=$((i+1))
+    done
+    uci commit wireless
+fi
 
 uci commit network
 uci commit dhcp

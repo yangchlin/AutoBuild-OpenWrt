@@ -43,6 +43,12 @@
 - 关闭 DHCP（由主路由分配），开启 IPv4 转发；
 - 预装插件：Samba、网络唤醒、Web 终端、流量监控、内网穿透（frpc）、磁盘管理等。
 
+## 默认 WiFi（仅带无线网卡的 CR660X / Newifi_D2）
+
+- 2.4G：`MyHome`，5G：`MyHome-5G`；
+- 密码：`12345467890`（WPA2-PSK 加密）；
+- 要改的话，编辑 `99-switch` / `99-router` / `99-bypass` 里的 `WIFI_SSID_2G` / `WIFI_SSID_5G` / `WIFI_PASS` 即可。
+
 ## 目录说明
 
 - `.github/workflows/Build.yml` — 唯一编译工作流；
