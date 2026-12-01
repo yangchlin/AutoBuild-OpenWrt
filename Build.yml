@@ -1,0 +1,118 @@
+# ============================================================
+#  ImmortalWrt 25.12 固件 —— 单一工作流（交换机/路由器/旁路由 各 3 款）
+#  源码：immortalwrt / openwrt-25.12
+#  主题：7Dollar（luci-theme-7dollar，设为默认）
+#  交换机（*-switch）：99-switch——网口全并 br-lan、无 WAN、关 DHCP、192.168.6.5
+#  路由器（*.config）：99-router——保留 WAN/NAT/DHCP/PPPoE，管理 IP 192.168.6.2
+#  旁路由（*-bypass）：99-bypass——无 WAN、网关/DNS 指向主路由、192.168.6.2
+#  无线：x86_64 无 WiFi；CR660X / Newifi_D2 带 WiFi
+# ============================================================
+
+name: 编译 ImmortalWrt 25.12 固件
+run-name: '构建 #${{ github.run_number }} · ${{ github.event.inputs.target }}'
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: '选择设备（-switch 交换机 / -bypass 旁路由 / 其余路由器）'
+        required: true
+        type: choice
+        default: 'x86_64-switch'
+        options:
+          - x86_64-switch
+          - CR660X-switch
+          - Newifi_D2-switch
+          - x86_64
+          - CR660X
+          - Newifi_D2
+          - x86_64-bypass
+          - CR660X-bypass
+          - Newifi_D2-bypass
+
+env:
+  REPO_URL: https://github.com/immortalwrt/immortalwrt
+  REPO_BRANCH: openwrt-25.12
+  CONFIG_FILE: ${{ github.event.inputs.target }}.config
+  TZ: Asia/Shanghai
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      # ---------- 1. 检出仓库 ----------
+      - name: 检出仓库
+        uses: actions/checkout@v5
+
+      # ---------- 2. 释放磁盘空间 ----------
+      - name: 释放磁盘空间
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/hostedtoolcache || true
+          df -h
+
+      # ---------- 3. 安装编译依赖 ----------
+      - name: 安装编译依赖
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 ccache cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool libz-dev locales m4 ninja-build patch pkgconf python3 python3-pyelftools python3-setuptools quilt rsync scons subversion swig time texinfo unzip wget xsltproc zstd mkisofs genisoimage syslinux-utils qemu-utils
+
+      # ---------- 4. 拉源码 + 软件源 + 7Dollar 主题 ----------
+      - name: 拉取源码并集成 7Dollar 主题
+        run: |
+          git clone --depth 1 -b $REPO_BRANCH $REPO_URL openwrt
+          cd openwrt
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+          # 7Dollar 主题（其 Makefile 依赖 feeds/luci/luci.mk，须放到 luci feed 的主题目录）
+          git clone --depth 1 https://github.com/itsmaiGe/luci-theme-7dollar.git feeds/luci/themes/luci-theme-7dollar
+          ./scripts/feeds update -i
+          ./scripts/feeds install -p luci luci-theme-7dollar
+
+      # ---------- 5. 载入配置 + defconfig 补全 ----------
+      - name: 载入配置并 defconfig 补全
+        working-directory: openwrt
+        run: |
+          cp ../$CONFIG_FILE .config
+          # 保险：删掉任何可能锁死工具链版本的行
+          sed -i '/^CONFIG_GCC_VERSION=/d; /^CONFIG_GCC_USE_VERSION=/d; /^CONFIG_BINUTILS_VERSION=/d' .config
+          make defconfig
+          echo "=== 主题确认（应命中 luci-theme-7dollar=y）==="
+          grep -E "CONFIG_PACKAGE_luci-theme-7dollar=y" .config || echo "!!! 未找到 7dollar 主题"
+
+      # ---------- 6. 写入默认配置脚本（交换机/路由器/旁路由）----------
+      - name: 写入默认配置脚本
+        working-directory: openwrt
+        env:
+          TARGET: ${{ github.event.inputs.target }}
+        run: |
+          mkdir -p package/base-files/files/etc/uci-defaults
+          if [[ "$TARGET" == *switch* ]]; then
+            cp ../99-switch package/base-files/files/etc/uci-defaults/99-switch
+            chmod +x package/base-files/files/etc/uci-defaults/99-switch
+          elif [[ "$TARGET" == *bypass* ]]; then
+            cp ../99-bypass package/base-files/files/etc/uci-defaults/99-bypass
+            chmod +x package/base-files/files/etc/uci-defaults/99-bypass
+          else
+            cp ../99-router package/base-files/files/etc/uci-defaults/99-router
+            chmod +x package/base-files/files/etc/uci-defaults/99-router
+          fi
+
+      # ---------- 7. 下载依赖包 ----------
+      - name: 下载依赖包
+        working-directory: openwrt
+        run: make download -j$(nproc) || true
+
+      # ---------- 8. 编译 ----------
+      - name: 编译固件
+        working-directory: openwrt
+        run: make -j$(nproc) || make -j1 V=s
+
+      # ---------- 9. 上传产物 ----------
+      - name: 上传固件
+        uses: actions/upload-artifact@v5
+        with:
+          name: ImmortalWrt-25.12-${{ github.event.inputs.target }}
+          path: openwrt/bin/targets/*/*/*
+          retention-days: 30
