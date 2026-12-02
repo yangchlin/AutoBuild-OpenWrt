@@ -29,11 +29,17 @@ on:
           - x86_64-bypass
           - CR660X-bypass
           - Newifi_D2-bypass
+      iptv:
+        description: '启用 IPTV 组播/IGMP 默认配置（99-iptv，仅路由器/旁路由；不需要就不勾）'
+        required: false
+        type: boolean
+        default: false
 
 env:
   REPO_URL: https://github.com/immortalwrt/immortalwrt
   REPO_BRANCH: openwrt-25.12
   CONFIG_FILE: ${{ github.event.inputs.target }}.config
+  ENABLE_IPTV: ${{ github.event.inputs.iptv }}
   TZ: Asia/Shanghai
 
 jobs:
@@ -58,17 +64,29 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y --no-install-recommends ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 ccache cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool libz-dev locales m4 ninja-build patch pkgconf python3 python3-pyelftools python3-setuptools quilt rsync scons subversion swig time texinfo unzip wget xsltproc zstd mkisofs genisoimage syslinux-utils qemu-utils
 
-      # ---------- 4. 拉源码 + 软件源 + 7Dollar 主题 ----------
-      - name: 拉取源码并集成 7Dollar 主题
+      # ---------- 4. 拉源码 + 软件源 + 主题/插件 ----------
+      - name: 拉取源码并集成主题与 rtp2httpd
         run: |
           git clone --depth 1 -b $REPO_BRANCH $REPO_URL openwrt
           cd openwrt
+          # 追加 rtp2httpd（IPTV 组播转单播）第三方 feed
+          echo 'src-git rtp2httpd https://github.com/stackia/rtp2httpd.git' >> feeds.conf.default
           ./scripts/feeds update -a
+          # 用 pinned 版本 Makefile（固定 tarball + hash，避免依赖 git tag 与整仓拷贝）
+          cp feeds/rtp2httpd/openwrt-support/rtp2httpd/Makefile.versioned feeds/rtp2httpd/openwrt-support/rtp2httpd/Makefile
           ./scripts/feeds install -a
-          # 7Dollar 主题（其 Makefile 依赖 feeds/luci/luci.mk，须放到 luci feed 的主题目录）
+          # 第三方 LuCI 主题（都依赖 feeds/luci/luci.mk，须放到 luci feed 的主题目录）
           git clone --depth 1 https://github.com/itsmaiGe/luci-theme-7dollar.git feeds/luci/themes/luci-theme-7dollar
+          git clone --depth 1 https://github.com/mrjoechen/luci-theme-carbon.git feeds/luci/themes/luci-theme-carbon
+          # Vantage 仓库是“主题 + 应用”两个子目录，分别取主题与应用
+          git clone --depth 1 https://github.com/lawzhougc/luci-theme-vantage.git /tmp/luci-theme-vantage-src
+          cp -r /tmp/luci-theme-vantage-src/luci-theme-vantage feeds/luci/themes/luci-theme-vantage
+          cp -r /tmp/luci-theme-vantage-src/luci-app-vantage feeds/luci/applications/luci-app-vantage
           ./scripts/feeds update -i
           ./scripts/feeds install -p luci luci-theme-7dollar
+          ./scripts/feeds install -p luci luci-theme-carbon
+          ./scripts/feeds install -p luci luci-theme-vantage
+          ./scripts/feeds install -p luci luci-app-vantage
 
       # ---------- 5. 载入配置 + defconfig 补全 ----------
       - name: 载入配置并 defconfig 补全
@@ -97,6 +115,11 @@ jobs:
           else
             cp ../99-router package/base-files/files/etc/uci-defaults/99-router
             chmod +x package/base-files/files/etc/uci-defaults/99-router
+          fi
+          # IPTV 组播配置：仅路由器/旁路由，且用户勾选 iptv 时才写入
+          if [[ "$TARGET" != *switch* && "$ENABLE_IPTV" == "true" ]]; then
+            cp ../99-iptv package/base-files/files/etc/uci-defaults/99-iptv
+            chmod +x package/base-files/files/etc/uci-defaults/99-iptv
           fi
 
       # ---------- 7. 下载依赖包 ----------
