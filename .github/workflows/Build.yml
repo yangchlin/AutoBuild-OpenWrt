@@ -88,6 +88,15 @@ jobs:
           ./scripts/feeds install -p luci luci-theme-vantage
           ./scripts/feeds install -p luci luci-app-vantage
 
+      # ---------- 4.5 自定义 SSH 登录 banner、发行版名与中文提示 ----------
+      - name: 自定义 SSH 登录 banner、发行版名与中文提示
+        run: |
+          cp files/banner openwrt/package/base-files/files/etc/banner
+          cp files/apk-cheatsheet.sh openwrt/package/base-files/files/etc/profile.d/apk-cheatsheet.sh
+          cp files/00-passwordless-root.sh openwrt/package/base-files/files/etc/profile.d/00-passwordless-root.sh
+          cp files/openwrt_release openwrt/package/base-files/files/etc/openwrt_release
+          cp files/os-release openwrt/package/base-files/files/etc/os-release
+
       # ---------- 5. 载入配置 + defconfig 补全 ----------
       - name: 载入配置并 defconfig 补全
         working-directory: openwrt
@@ -127,15 +136,15 @@ jobs:
         working-directory: openwrt
         run: make download -j$(nproc) || true
 
-      # ---------- 8. 编译 ----------
+      # ---------- 8. 编译（VERSION_DIST=mowrt 统一改发行版名）----------
       - name: 编译固件
         working-directory: openwrt
-        run: make -j$(nproc) || make -j1 V=s
+        run: make VERSION_DIST=mowrt -j$(nproc) || make VERSION_DIST=mowrt -j1 V=s
 
       # ---------- 9. 上传产物 ----------
       - name: 上传固件
         uses: actions/upload-artifact@v5
         with:
-          name: ImmortalWrt-25.12-${{ github.event.inputs.target }}
+          name: mowrt-25.12-${{ github.event.inputs.target }}
           path: openwrt/bin/targets/*/*/*
           retention-days: 30
