@@ -1,0 +1,66 @@
+#!/bin/sh
+#
+# IPTV 组播默认配置（路由器 / 旁路由）
+#
+#  1) 开启 br-lan 的 IGMP snooping，避免组播泛洪；
+#  2) 旁路由（单 LAN，无 WAN）：主路由/光猫把组播转发到 LAN，本机只接收，
+#     rtp2httpd 会自己加入组播组 —— IPTV_IFACE 留空即可，本脚本只做第 1 步；
+#  3) 路由器（有 IPTV VLAN）：把 IPTV_IFACE 改成 /etc/config/network 里的接口名
+#     （如 'iptv'、'wan85'），脚本会为它建防火墙 zone，并用 igmpproxy 把组播
+#     转发到 LAN。
+#
+
+IPTV_IFACE=''        # 例：'iptv'；旁路由留空
+IPTV_ZONE='iptv'     # IPTV 接口对应的防火墙 zone 名（路由器用）
+
+# ---------- 1. br-lan 开启 IGMP snooping ----------
+BR_IDX=""
+i=0
+while uci -q get network.@device[$i].name >/dev/null 2>&1; do
+    if [ "$(uci -q get network.@device[$i].name)" = "br-lan" ]; then
+        BR_IDX="$i"
+        break
+    fi
+    i=$((i+1))
+done
+[ -n "$BR_IDX" ] && uci set "network.@device[$BR_IDX].igmp_snooping=1"
+uci commit network
+
+# ---------- 2. 旁路由：到此为止 ----------
+[ -z "$IPTV_IFACE" ] && exit 0
+
+# ---------- 3. 路由器：创建 IPTV 防火墙 zone（input ACCEPT，保证 rtp2httpd 能收组播）----------
+if ! uci -q get "firewall.$IPTV_ZONE" >/dev/null 2>&1; then
+    uci set "firewall.$IPTV_ZONE=zone"
+    uci set "firewall.$IPTV_ZONE.name=$IPTV_ZONE"
+    uci set "firewall.$IPTV_ZONE.input=ACCEPT"
+    uci set "firewall.$IPTV_ZONE.output=ACCEPT"
+    uci set "firewall.$IPTV_ZONE.forward=ACCEPT"
+    uci add_list "firewall.$IPTV_ZONE.network=$IPTV_IFACE"
+else
+    uci add_list "firewall.$IPTV_ZONE.network=$IPTV_IFACE" 2>/dev/null
+fi
+uci commit firewall
+
+# ---------- 4. igmpproxy：上游=IPTV，下游=lan（其 init 会自动下发放通规则）----------
+if [ -x /usr/sbin/igmpproxy ]; then
+    cat > /etc/config/igmpproxy <<EOF
+config igmpproxy
+	option quickleave 1
+
+config phyint
+	option network $IPTV_IFACE
+	option zone $IPTV_ZONE
+	option direction upstream
+	list altnet 0.0.0.0/0
+
+config phyint
+	option network lan
+	option zone lan
+	option direction downstream
+EOF
+    /etc/init.d/igmpproxy enable 2>/dev/null
+    /etc/init.d/igmpproxy restart 2>/dev/null
+fi
+
+exit 0
