@@ -111,7 +111,7 @@ jobs:
 
       # ---------- 9. 上传产物 ----------
       - name: 上传固件
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: ImmortalWrt-25.12-${{ github.event.inputs.target }}
           path: openwrt/bin/targets/*/*/*
