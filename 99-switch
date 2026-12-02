@@ -74,6 +74,10 @@ if [ -n "$(ls /sys/class/ieee80211/ 2>/dev/null)" ]; then
     uci commit wireless
 fi
 
+# ---------- 设备名（hostname，改这里即可）----------
+uci set system.@system[0].hostname='mowrt'
+uci commit system
+
 uci commit network
 uci commit dhcp
 uci commit luci
