@@ -26,6 +26,8 @@
 
 ## 三类固件的默认行为
 
+> 三类固件的默认主机名（hostname）都是 `mowrt`；改 `99-switch` / `99-router` / `99-bypass` 里的 `hostname='mowrt'` 即可。
+
 **纯交换机（`*-switch.config`，由 `99-switch` 设置）**
 - 所有物理网口并入 `br-lan`，无 WAN；
 - 关闭 DHCP，管理 IP `192.168.6.5`；
@@ -56,4 +58,5 @@
 - `*.config` — 路由器配置；
 - `*-bypass.config` — 旁路由配置；
 - `99-switch` / `99-router` / `99-bypass` — 三类固件的首次开机默认配置脚本；
-- `99-iptv` — 路由器/旁路由的可选 IPTV 组播 + IGMP 默认配置（构建时勾选 `iptv` 才写入；改 `IPTV_IFACE` 启用 igmpproxy 转发）。
+- `99-iptv` — 路由器/旁路由的可选 IPTV 组播 + IGMP 默认配置（构建时勾选 `iptv` 才写入；改 `IPTV_IFACE` 启用 igmpproxy 转发）；
+- `files/banner` / `files/apk-cheatsheet.sh` / `files/00-passwordless-root.sh` — 自定义 SSH 登录 banner（mowrt）、中文 apk 提示与 root 密码警告；`files/openwrt_release` / `files/os-release` — 发行版名 mowrt。
