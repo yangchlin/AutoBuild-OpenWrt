@@ -112,8 +112,8 @@ jobs:
         run: |
           git clone --depth 1 -b $REPO_BRANCH $REPO_URL openwrt
           cd openwrt
-          # 追加 rtp2httpd（IPTV 组播转单播）第三方 feed
-          echo 'src-git rtp2httpd https://github.com/stackia/rtp2httpd.git' >> feeds.conf.default
+          # 追加 rtp2httpd（IPTV 组播转单播）第三方 feed；锁定 v3.17.2，保证 luci-app 与二进制版本一致
+          echo 'src-git rtp2httpd https://github.com/stackia/rtp2httpd.git;v3.17.2' >> feeds.conf.default
           ./scripts/feeds update -a
           # 用 pinned 版本 Makefile（固定 tarball + hash，避免依赖 git tag 与整仓拷贝）
           cp feeds/rtp2httpd/openwrt-support/rtp2httpd/Makefile.versioned feeds/rtp2httpd/openwrt-support/rtp2httpd/Makefile
