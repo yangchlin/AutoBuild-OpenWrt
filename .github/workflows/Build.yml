@@ -34,11 +34,22 @@ on:
         required: false
         type: boolean
         default: false
+      frp:
+        description: 'FRP 角色（仅路由器/旁路由）：不编译 / 服务端(frps+RustDesk) / 客户端(frpc) / 服务端加客户端'
+        required: false
+        type: choice
+        default: '客户端'
+        options:
+          - 不编译
+          - 服务端
+          - 客户端
+          - 服务端加客户端
 
 env:
   REPO_URL: https://github.com/openwrt/openwrt
   REPO_BRANCH: v25.12.6
   ENABLE_IPTV: ${{ github.event.inputs.iptv }}
+  FRP_ROLE: ${{ github.event.inputs.frp }}
   TZ: Asia/Shanghai
 
 jobs:
@@ -123,11 +134,62 @@ jobs:
           cp files/openwrt_release openwrt/package/base-files/files/etc/openwrt_release
           cp files/os-release openwrt/package/base-files/files/etc/os-release
 
+      # ---------- 4.6 集成 RustDesk 服务端二进制（可选，仅 x86_64 路由器/旁路由）----------
+      - name: 集成 RustDesk 服务端二进制（可选）
+        working-directory: openwrt
+        run: |
+          [[ "$FRP_ROLE" == *服务端* ]] || { echo "未选择服务端，跳过 RustDesk"; exit 0; }
+          case "$REAL_TARGET" in
+            x86_64*) ARCH=amd64 ;;
+            *) echo "非 x86_64（$REAL_TARGET），不需要 RustDesk，跳过"; exit 0 ;;
+          esac
+          V=1.1.16
+          BASE="https://github.com/rustdesk/rustdesk-server/releases/download/${V}"
+          mkdir -p /tmp/rd
+          for b in hbbs hbbr; do
+            DEB="rustdesk-server-${b}_${V}_${ARCH}.deb"
+            if curl -fsSL -o "/tmp/rd/${b}.deb" "${BASE}/${DEB}"; then
+              mkdir -p "/tmp/rd/${b}"
+              ( cd "/tmp/rd/${b}" && ar x "../${b}.deb" && tar xf data.tar.* \
+                  && find . -name "${b}" -type f -exec cp -f {} /tmp/rd/ \; ) \
+                || echo "!! 解包 ${DEB} 失败"
+            else
+              echo "!! ${ARCH} 架构没有 ${DEB}，跳过 ${b}"
+            fi
+          done
+          mkdir -p package/base-files/files/usr/bin
+          for b in hbbs hbbr; do
+            if [ -f "/tmp/rd/${b}" ]; then
+              cp -f "/tmp/rd/${b}" package/base-files/files/usr/bin/
+              chmod +x "package/base-files/files/usr/bin/${b}"
+            fi
+          done
+          ls -l package/base-files/files/usr/bin/ 2>/dev/null || true
+          [ -f package/base-files/files/usr/bin/hbbs ] || echo "!! 未取得 RustDesk 二进制（该架构可能无预编译包），界面仍会编译，可刷机后手动上传 hbbs/hbbr"
+
       # ---------- 5. 载入配置 + defconfig 补全 ----------
       - name: 载入配置并 defconfig 补全
         working-directory: openwrt
         run: |
           cp ../${{ env.REAL_TARGET }}.config .config
+
+          # FRP：按用户选择加入服务端/客户端（仅路由器/旁路由）
+          if [[ "$REAL_TARGET" != *switch* ]]; then
+            if [[ "$FRP_ROLE" == *服务端* ]]; then
+              echo 'CONFIG_PACKAGE_luci-app-frps=y' >> .config
+              echo 'CONFIG_PACKAGE_luci-i18n-frps-zh-cn=y' >> .config
+              case "$REAL_TARGET" in
+                x86_64*)
+                  echo 'CONFIG_PACKAGE_luci-app-rustdesk-server=y' >> .config
+                  echo 'CONFIG_PACKAGE_luci-i18n-rustdesk-server-zh-cn=y' >> .config
+                  ;;
+              esac
+            fi
+            if [[ "$FRP_ROLE" == *客户端* ]]; then
+              sed -i 's|^# CONFIG_PACKAGE_luci-app-frpc is not set.*$|CONFIG_PACKAGE_luci-app-frpc=y|' .config
+              sed -i 's|^# CONFIG_PACKAGE_luci-i18n-frpc-zh-cn is not set.*$|CONFIG_PACKAGE_luci-i18n-frpc-zh-cn=y|' .config
+            fi
+          fi
           
           # === 解决 ESXi 下 VMDK 容量出现小数的问题 ===
           # 强制将根分区大小设定为整数 256（单位 MB）。如果你想改别的数值，改这里的 256 即可。
