@@ -31,6 +31,7 @@
 **纯交换机（`*-switch.config`，由 `99-switch` 设置）**
 - 所有物理网口并入 `br-lan`，无 WAN；
 - 关闭 DHCP，管理 IP `192.168.6.5`；
+- 极简纯二层：不含 `dnsmasq` / `firewall4` / `nftables`（LuCI 的「防火墙」「DHCP/DNS」页会因包缺失自动隐藏）；
 - WiFi 设备默认把无线桥进 `br-lan`。
 
 **路由器（`*.config`，由 `99-router` 设置）**
@@ -52,6 +53,18 @@
 
 x86_64 勾选 RustDesk 时，构建会自动下载 `hbbs`/`hbbr` 放进镜像；其它架构只有 FRP。
 
+## 根分区大小（VMDK / ESXi）
+
+每个 x86_64 配置自己控制 `CONFIG_TARGET_ROOTFS_PARTSIZE`（单位 MB），不再是工作流统一 195：
+
+| 配置 | 默认 |
+|---|---|
+| `x86_64-switch.config` | 195 |
+| `x86_64.config` | 512 |
+| `x86_64-bypass.config` | 512 |
+
+插件多、空间不够时，直接改对应 `.config` 里的这个值即可。
+
 ## 默认 WiFi（仅带无线网卡的 CR660X / Newifi_D2）
 
 - 2.4G：`MyHome`，5G：`MyHome-5G`；
@@ -67,3 +80,5 @@ x86_64 勾选 RustDesk 时，构建会自动下载 `hbbs`/`hbbr` 放进镜像；
 - `99-switch` / `99-router` / `99-bypass` — 三类固件的首次开机默认配置脚本；
 - `99-iptv` — 路由器/旁路由的可选 IPTV 组播 + IGMP 默认配置（构建时勾选 `iptv` 才写入；改 `IPTV_IFACE` 启用 igmpproxy 转发）；
 - `files/banner` / `files/apk-cheatsheet.sh` / `files/00-passwordless-root.sh` — 自定义 SSH 登录 banner（mowrt）、中文 apk 提示与 root 密码警告；`files/openwrt_release` / `files/os-release` — 发行版名 mowrt。
+
+> rtp2httpd 固定为 **v3.17.2**（feed 锁在 `v3.17.2` 标签 + `Makefile.versioned`），保证 `luci-app-rtp2httpd` 与二进制版本一致。
