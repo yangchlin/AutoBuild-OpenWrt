@@ -93,4 +93,9 @@ uci commit network
 uci commit dhcp
 uci commit luci
 
+# 去掉第三方 feed 的软件源（USTC 镜像没有 rtp2httpd 源，否则 apk update 会报错）
+if [ -f /etc/apk/repositories.d/distfeeds.list ]; then
+    sed -i '/rtp2httpd/d' /etc/apk/repositories.d/distfeeds.list
+fi
+
 exit 0

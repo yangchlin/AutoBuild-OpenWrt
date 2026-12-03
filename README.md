@@ -30,8 +30,9 @@
 
 **纯交换机（`*-switch.config`，由 `99-switch` 设置）**
 - 所有物理网口并入 `br-lan`，无 WAN；
-- 关闭 DHCP，管理 IP `192.168.6.5`；
+- 关闭 DHCP，管理 IP `192.168.6.5`，网关 / DNS 指向主路由 `192.168.6.1`（方便交换机自己 apk 更新）；
 - 极简纯二层：不含 `dnsmasq` / `firewall4` / `nftables`（LuCI 的「防火墙」「DHCP/DNS」页会因包缺失自动隐藏）；
+- 隐藏「网络 → 路由」菜单（纯二层不做三层转发）；
 - WiFi 设备默认把无线桥进 `br-lan`。
 
 **路由器（`*.config`，由 `99-router` 设置）**
@@ -79,6 +80,6 @@ x86_64 勾选 RustDesk 时，构建会自动下载 `hbbs`/`hbbr` 放进镜像；
 - `*-bypass.config` — 旁路由配置；
 - `99-switch` / `99-router` / `99-bypass` — 三类固件的首次开机默认配置脚本；
 - `99-iptv` — 路由器/旁路由的可选 IPTV 组播 + IGMP 默认配置（构建时勾选 `iptv` 才写入；改 `IPTV_IFACE` 启用 igmpproxy 转发）；
-- `files/banner` / `files/apk-cheatsheet.sh` / `files/00-passwordless-root.sh` — 自定义 SSH 登录 banner（mowrt）、中文 apk 提示与 root 密码警告；`files/openwrt_release` / `files/os-release` — 发行版名 mowrt。
+- `files/banner` / `files/apk-cheatsheet.sh` / `files/00-passwordless-root.sh` — 自定义 SSH 登录 banner（mowrt）、中文 apk 提示与 root 密码警告；`files/openwrt_release` / `files/os-release` — 发行版名 mowrt；`files/zzz-mowrt-menu.json` — 纯交换机隐藏「网络 → 路由」菜单。
 
 > rtp2httpd 固定为 **v3.17.2**（feed 锁在 `v3.17.2` 标签 + `Makefile.versioned`），保证 `luci-app-rtp2httpd` 与二进制版本一致。
