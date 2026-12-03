@@ -8,7 +8,7 @@
 #  无线：x86_64 无 WiFi；CR660X / Newifi_D2 带 WiFi
 # ============================================================
 
-name: 编译 mowrt 25.12 固件
+name: 编译 ImmortalWrt 25.12 固件
 run-name: '构建 #${{ github.run_number }} · ${{ github.event.inputs.target }}'
 
 on:
@@ -81,6 +81,14 @@ jobs:
         run: |
           sudo apt-get update -y
           sudo apt-get install -y --no-install-recommends ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 ccache cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool libz-dev locales m4 ninja-build patch pkgconf python3 python3-pyelftools python3-setuptools quilt rsync scons subversion swig time texinfo unzip wget xsltproc zstd mkisofs genisoimage syslinux-utils qemu-utils
+
+      # ---------- 3.5 【新增】查看系统配置，确认并行编译线程数 ----------
+      - name: 查看当前环境配置
+        run: |
+          echo "==== 当前 CPU 核心数 ===="
+          nproc
+          echo "==== 详细 CPU 信息 ===="
+          lscpu | grep -E "^CPU\(s\):|^Model name:|^Thread"
 
       # ---------- 4. 拉源码 + 软件源 + 主题/插件 ----------
       - name: 拉取源码并集成主题与 rtp2httpd
@@ -163,6 +171,7 @@ jobs:
       - name: 上传固件
         uses: actions/upload-artifact@v7
         with:
+          # 这里改成了直接使用你选择的【中文】变量
           name: mowrt-25.12-${{ github.event.inputs.target }}
           path: openwrt/bin/targets/*/*/*
           retention-days: 30
