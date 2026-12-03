@@ -66,6 +66,10 @@ x86_64 勾选 RustDesk 时，构建会自动下载 `hbbs`/`hbbr` 放进镜像；
 
 插件多、空间不够时，直接改对应 `.config` 里的这个值即可。
 
+## 定时重启
+
+9 个配置都预装 `luci-app-autoreboot`（来自 [sbwml/openwrt_pkgs](https://github.com/sbwml/openwrt_pkgs)），刷机后在 LuCI 里找到「定时重启」设置页，可配置每天/每周固定时间自动重启。
+
 ## 默认 WiFi（仅带无线网卡的 CR660X / Newifi_D2）
 
 - 2.4G：`MyHome`，5G：`MyHome-5G`；
