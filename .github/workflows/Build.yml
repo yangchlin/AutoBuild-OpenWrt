@@ -125,11 +125,15 @@ jobs:
           git clone --depth 1 https://github.com/lawzhougc/luci-theme-vantage.git /tmp/luci-theme-vantage-src
           cp -r /tmp/luci-theme-vantage-src/luci-theme-vantage feeds/luci/themes/luci-theme-vantage
           cp -r /tmp/luci-theme-vantage-src/luci-app-vantage feeds/luci/applications/luci-app-vantage
+          # 定时重启（sbwml/openwrt_pkgs 的 luci-app-autoreboot）
+          git clone --depth 1 https://github.com/sbwml/openwrt_pkgs.git /tmp/openwrt_pkgs
+          cp -r /tmp/openwrt_pkgs/luci-app-autoreboot feeds/luci/applications/luci-app-autoreboot
           ./scripts/feeds update -i
           ./scripts/feeds install -p luci luci-theme-7dollar
           ./scripts/feeds install -p luci luci-theme-carbon
           ./scripts/feeds install -p luci luci-theme-vantage
           ./scripts/feeds install -p luci luci-app-vantage
+          ./scripts/feeds install -p luci luci-app-autoreboot
 
       # ---------- 4.5 自定义 SSH 登录 banner、发行版名与中文提示 ----------
       - name: 自定义 SSH 登录 banner、发行版名与中文提示
