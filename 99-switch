@@ -45,8 +45,9 @@ uci -q delete network.wan6
 # ---------- 6. 关 DHCP（纯交换机，地址由上级路由分配）----------
 uci -q set dhcp.lan.ignore='1'
 
-# ---------- 7. 设置 Carbon 为默认主题 ----------
+# ---------- 7. 设置 Carbon 为默认主题 + 中文界面 ----------
 uci set luci.main.mediaurlbase='/luci-static/carbon'
+uci set luci.main.lang='zh_cn'
 
 # ---------- 8. WiFi 默认 SSID / 密码（2.4G / 5G 分开；无无线网卡自动跳过）----------
 WIFI_SSID_2G='MyHome'             # 2.4G WiFi 名

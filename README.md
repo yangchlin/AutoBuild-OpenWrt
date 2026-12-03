@@ -1,7 +1,7 @@
 # mowrt 25.12 固件（GitHub Actions 云编译）
 
-基于 GitHub Actions 一键编译 [ImmortalWrt 25.12](https://github.com/immortalwrt/immortalwrt) 并定制为 **mowrt** 固件。
-默认主题为 [Carbon](https://github.com/mrjoechen/luci-theme-carbon)，另预装 [7Dollar](https://github.com/itsmaiGe/luci-theme-7dollar)、[Vantage](https://github.com/lawzhougc/luci-theme-vantage) 主题（可在「系统 → 语言和界面」里切换），以及 Vantage 仪表盘 `luci-app-vantage`。提供「纯交换机」「路由器」「旁路由」三类配置。
+基于 GitHub Actions 一键编译 [OpenWrt 25.12.6](https://github.com/openwrt/openwrt) 并定制为 **mowrt** 固件。
+默认主题为 [Carbon](https://github.com/mrjoechen/luci-theme-carbon)，另预装 [7Dollar](https://github.com/itsmaiGe/luci-theme-7dollar)、[Vantage](https://github.com/lawzhougc/luci-theme-vantage) 主题（可在「系统 → 语言和界面」里切换），以及 Vantage 仪表盘 `luci-app-vantage`。提供「纯交换机」「路由器」「旁路由」三类配置。软件包源默认走[中科大镜像](https://mirrors.ustc.edu.cn/openwrt/releases/25.12.6)。
 
 ## 支持设备
 
@@ -21,7 +21,7 @@
 
 1. 把本仓库推送到 GitHub；
 2. 打开 **Actions → 编译 mowrt 25.12 固件 → Run workflow**；
-3. 下拉选择设备（`-switch` 交换机 / `-bypass` 旁路由 / 其余路由器）；如需要 IPTV 组播，再勾选 `iptv`，点击运行；
+3. 下拉选择「设备+模式」（如 `X86_64-纯交换机`、`CR660X-路由器`、`Newifi_D2-旁路由`）；如需要 IPTV 组播，再勾选 `iptv`，点击运行；
 4. 编译完成后，在运行页下载固件（Artifacts，保留 30 天）。
 
 ## 三类固件的默认行为
@@ -37,7 +37,7 @@
 - 保留 WAN / NAT / DHCP / PPPoE；
 - 管理 IP `192.168.6.2`；
 - 预装常用插件（无科学上网）：DDNS、UPnP、Samba、网络唤醒、Web 终端、
-  流量监控、多 WAN（mwan3）、内网穿透（frpc）、磁盘管理、IPTV 组播转单播（rtp2httpd）等。
+  流量监控、内网穿透（frpc）、磁盘管理、IPTV 组播转单播（rtp2httpd）等。
 
 **旁路由（`*-bypass.config`，由 `99-bypass` 设置）**
 - 无 WAN，所有网口 + WiFi 并入 `br-lan`，流量全走 LAN；

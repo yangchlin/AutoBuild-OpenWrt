@@ -55,8 +55,9 @@ uci -q set dhcp.lan.ignore='1'
 mkdir -p /etc/sysctl.d
 echo 'net.ipv4.ip_forward=1' > /etc/sysctl.d/99-bypass.conf
 
-# ---------- 8. Carbon 默认主题 ----------
+# ---------- 8. Carbon 默认主题 + 中文界面 ----------
 uci set luci.main.mediaurlbase='/luci-static/carbon'
+uci set luci.main.lang='zh_cn'
 
 # ---------- 9. WiFi 默认 SSID / 密码（2.4G / 5G 分开；无无线网卡自动跳过）----------
 WIFI_SSID_2G='MyHome'             # 2.4G WiFi 名
