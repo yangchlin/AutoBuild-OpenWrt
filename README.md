@@ -21,7 +21,7 @@
 
 1. 把本仓库推送到 GitHub；
 2. 打开 **Actions → 编译 mowrt 25.12 固件 → Run workflow**；
-3. 下拉选择「设备+模式」（如 `X86_64-纯交换机`、`CR660X-路由器`、`Newifi_D2-旁路由`）；如需要 IPTV 组播，勾选 `iptv`；在 `frp` 里选择「服务端 / 客户端 / 服务端加客户端 / 不编译」；点击运行；
+3. 下拉选择「设备+模式」（如 `X86_64-纯交换机`、`CR660X-路由器`、`Newifi_D2-旁路由`）；如需要 IPTV 组播，勾选 `iptv`；在 `frp` 里选服务端/客户端，需要 RustDesk 再勾 `rustdesk`；点击运行；
 4. 编译完成后，在运行页下载固件（Artifacts，保留 30 天）。
 
 ## 三类固件的默认行为
@@ -45,16 +45,12 @@
 - 关闭 DHCP（由主路由分配），开启 IPv4 转发；
 - 预装插件：Samba、网络唤醒、Web 终端、流量监控、磁盘管理、IPTV 组播转单播（rtp2httpd）等。
 
-## FRP（服务端 / 客户端，仅路由器/旁路由）
+## FRP / RustDesk（仅路由器/旁路由，两个独立选项）
 
-在 `frp` 下拉里选择，默认 `客户端`：
+- **frp** 下拉：`不编译` / `服务端(frps)` / `客户端(frpc)` / `服务端加客户端`；
+- **rustdesk** 勾选框：编译 RustDesk 服务端，**仅 x86_64**（MIPS 无预编译二进制，CR660X/Newifi_D2 会跳过）。
 
-- **服务端**：`frps` + LuCI 界面 `luci-app-frps`；x86_64 上还会带 RustDesk 服务端（界面 + `hbbs`/`hbbr` 二进制）。
-- **客户端**：`frpc` + LuCI 界面 `luci-app-frpc`。
-- **服务端加客户端**：两者都编译。
-- **不编译**：都不带。
-
-> RustDesk 仅 x86_64 支持（MIPS 无预编译二进制），CR660X / Newifi_D2 不会带 RustDesk。
+x86_64 勾选 RustDesk 时，构建会自动下载 `hbbs`/`hbbr` 放进镜像；其它架构只有 FRP。
 
 ## 默认 WiFi（仅带无线网卡的 CR660X / Newifi_D2）
 
