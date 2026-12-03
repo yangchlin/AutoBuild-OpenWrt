@@ -15,20 +15,20 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: '选择设备（-switch 交换机 / -bypass 旁路由 / 其余路由器）'
+        description: '选择设备与模式（纯交换机 / 路由器 / 旁路由）'
         required: true
         type: choice
-        default: 'x86_64-switch'
+        default: 'X86_64-纯交换机'
         options:
-          - x86_64-switch
-          - CR660X-switch
-          - Newifi_D2-switch
-          - x86_64
-          - CR660X
-          - Newifi_D2
-          - x86_64-bypass
-          - CR660X-bypass
-          - Newifi_D2-bypass
+          - X86_64-纯交换机
+          - CR660X-纯交换机
+          - Newifi_D2-纯交换机
+          - X86_64-路由器
+          - CR660X-路由器
+          - Newifi_D2-路由器
+          - X86_64-旁路由
+          - CR660X-旁路由
+          - Newifi_D2-旁路由
       iptv:
         description: '启用 IPTV 组播/IGMP 默认配置（99-iptv，仅路由器/旁路由；不需要就不勾）'
         required: false
@@ -38,7 +38,6 @@ on:
 env:
   REPO_URL: https://github.com/immortalwrt/immortalwrt
   REPO_BRANCH: openwrt-25.12
-  CONFIG_FILE: ${{ github.event.inputs.target }}.config
   ENABLE_IPTV: ${{ github.event.inputs.iptv }}
   TZ: Asia/Shanghai
 
@@ -48,6 +47,25 @@ jobs:
     timeout-minutes: 360
 
     steps:
+      # ---------- 0. 解析目标并映射为底层英文 ----------
+      - name: 解析目标配置
+        id: parse_target
+        run: |
+          # 将下拉菜单的中文映射回仓库中实际存在的英文配置文件名
+          case "${{ github.event.inputs.target }}" in
+            "X86_64-纯交换机") echo "REAL_TARGET=x86_64-switch" >> $GITHUB_ENV ;;
+            "CR660X-纯交换机") echo "REAL_TARGET=CR660X-switch" >> $GITHUB_ENV ;;
+            "Newifi_D2-纯交换机") echo "REAL_TARGET=Newifi_D2-switch" >> $GITHUB_ENV ;;
+            "X86_64-路由器") echo "REAL_TARGET=x86_64" >> $GITHUB_ENV ;;
+            "CR660X-路由器") echo "REAL_TARGET=CR660X" >> $GITHUB_ENV ;;
+            "Newifi_D2-路由器") echo "REAL_TARGET=Newifi_D2" >> $GITHUB_ENV ;;
+            "X86_64-旁路由") echo "REAL_TARGET=x86_64-bypass" >> $GITHUB_ENV ;;
+            "CR660X-旁路由") echo "REAL_TARGET=CR660X-bypass" >> $GITHUB_ENV ;;
+            "Newifi_D2-旁路由") echo "REAL_TARGET=Newifi_D2-bypass" >> $GITHUB_ENV ;;
+            *) echo "未知目标，请检查选项"; exit 1 ;;
+          esac
+          echo "解析结果：${{ env.REAL_TARGET }}"
+
       # ---------- 1. 检出仓库 ----------
       - name: 检出仓库
         uses: actions/checkout@v5
@@ -101,7 +119,7 @@ jobs:
       - name: 载入配置并 defconfig 补全
         working-directory: openwrt
         run: |
-          cp ../$CONFIG_FILE .config
+          cp ../${{ env.REAL_TARGET }}.config .config
           # 保险：删掉任何可能锁死工具链版本的行
           sed -i '/^CONFIG_GCC_VERSION=/d; /^CONFIG_GCC_USE_VERSION=/d; /^CONFIG_BINUTILS_VERSION=/d' .config
           make defconfig
@@ -112,7 +130,7 @@ jobs:
       - name: 写入默认配置脚本
         working-directory: openwrt
         env:
-          TARGET: ${{ github.event.inputs.target }}
+          TARGET: ${{ env.REAL_TARGET }}
         run: |
           mkdir -p package/base-files/files/etc/uci-defaults
           if [[ "$TARGET" == *switch* ]]; then
