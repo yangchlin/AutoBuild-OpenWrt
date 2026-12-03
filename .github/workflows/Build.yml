@@ -201,10 +201,8 @@ jobs:
             fi
           fi
           
-          # === 解决 ESXi 下 VMDK 容量出现小数的问题 ===
-          # 强制将根分区大小设定为整数 256（单位 MB）。如果你想改别的数值，改这里的 256 即可。
-          sed -i 's/^CONFIG_TARGET_ROOTFS_PARTSIZE=.*/CONFIG_TARGET_ROOTFS_PARTSIZE=195/' .config
-          grep -q "^CONFIG_TARGET_ROOTFS_PARTSIZE=" .config || echo 'CONFIG_TARGET_ROOTFS_PARTSIZE=195' >> .config
+          # 根分区大小（CONFIG_TARGET_ROOTFS_PARTSIZE）已在各 *.config 里分别配置，
+          # 不再在这里统一覆盖，避免所有 VMDK 一样大、插件多时空间不够。
           
           # 保险：删掉任何可能锁死工具链版本的行
           sed -i '/^CONFIG_GCC_VERSION=/d; /^CONFIG_GCC_USE_VERSION=/d; /^CONFIG_BINUTILS_VERSION=/d' .config
