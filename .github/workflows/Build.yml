@@ -35,7 +35,7 @@ on:
         type: boolean
         default: false
       frp:
-        description: 'FRP 角色（仅路由器/旁路由）：不编译 / 服务端(frps+RustDesk) / 客户端(frpc) / 服务端加客户端'
+        description: 'FRP 角色（仅路由器/旁路由）：不编译 / 服务端(frps) / 客户端(frpc) / 服务端加客户端'
         required: false
         type: choice
         default: '客户端'
@@ -44,12 +44,18 @@ on:
           - 服务端
           - 客户端
           - 服务端加客户端
+      rustdesk:
+        description: '编译 RustDesk 服务端（仅 x86_64 路由器/旁路由；MIPS 无预编译二进制）'
+        required: false
+        type: boolean
+        default: false
 
 env:
   REPO_URL: https://github.com/openwrt/openwrt
   REPO_BRANCH: v25.12.6
   ENABLE_IPTV: ${{ github.event.inputs.iptv }}
   FRP_ROLE: ${{ github.event.inputs.frp }}
+  ENABLE_RUSTDESK: ${{ github.event.inputs.rustdesk }}
   TZ: Asia/Shanghai
 
 jobs:
@@ -138,7 +144,7 @@ jobs:
       - name: 集成 RustDesk 服务端二进制（可选）
         working-directory: openwrt
         run: |
-          [[ "$FRP_ROLE" == *服务端* ]] || { echo "未选择服务端，跳过 RustDesk"; exit 0; }
+          [ "$ENABLE_RUSTDESK" = "true" ] || { echo "未勾选 RustDesk，跳过"; exit 0; }
           case "$REAL_TARGET" in
             x86_64*) ARCH=amd64 ;;
             *) echo "非 x86_64（$REAL_TARGET），不需要 RustDesk，跳过"; exit 0 ;;
@@ -178,16 +184,20 @@ jobs:
             if [[ "$FRP_ROLE" == *服务端* ]]; then
               echo 'CONFIG_PACKAGE_luci-app-frps=y' >> .config
               echo 'CONFIG_PACKAGE_luci-i18n-frps-zh-cn=y' >> .config
+            fi
+            if [[ "$FRP_ROLE" == *客户端* ]]; then
+              sed -i 's|^# CONFIG_PACKAGE_luci-app-frpc is not set.*$|CONFIG_PACKAGE_luci-app-frpc=y|' .config
+              sed -i 's|^# CONFIG_PACKAGE_luci-i18n-frpc-zh-cn is not set.*$|CONFIG_PACKAGE_luci-i18n-frpc-zh-cn=y|' .config
+            fi
+            # RustDesk 独立选项，仅 x86_64
+            if [[ "$ENABLE_RUSTDESK" == "true" ]]; then
               case "$REAL_TARGET" in
                 x86_64*)
                   echo 'CONFIG_PACKAGE_luci-app-rustdesk-server=y' >> .config
                   echo 'CONFIG_PACKAGE_luci-i18n-rustdesk-server-zh-cn=y' >> .config
                   ;;
+                *) echo "非 x86_64，跳过 RustDesk" ;;
               esac
-            fi
-            if [[ "$FRP_ROLE" == *客户端* ]]; then
-              sed -i 's|^# CONFIG_PACKAGE_luci-app-frpc is not set.*$|CONFIG_PACKAGE_luci-app-frpc=y|' .config
-              sed -i 's|^# CONFIG_PACKAGE_luci-i18n-frpc-zh-cn is not set.*$|CONFIG_PACKAGE_luci-i18n-frpc-zh-cn=y|' .config
             fi
           fi
           
