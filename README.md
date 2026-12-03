@@ -21,7 +21,7 @@
 
 1. 把本仓库推送到 GitHub；
 2. 打开 **Actions → 编译 mowrt 25.12 固件 → Run workflow**；
-3. 下拉选择「设备+模式」（如 `X86_64-纯交换机`、`CR660X-路由器`、`Newifi_D2-旁路由`）；如需要 IPTV 组播，再勾选 `iptv`，点击运行；
+3. 下拉选择「设备+模式」（如 `X86_64-纯交换机`、`CR660X-路由器`、`Newifi_D2-旁路由`）；如需要 IPTV 组播，勾选 `iptv`；在 `frp` 里选择「服务端 / 客户端 / 服务端加客户端 / 不编译」；点击运行；
 4. 编译完成后，在运行页下载固件（Artifacts，保留 30 天）。
 
 ## 三类固件的默认行为
@@ -37,13 +37,24 @@
 - 保留 WAN / NAT / DHCP / PPPoE；
 - 管理 IP `192.168.6.2`；
 - 预装常用插件（无科学上网）：DDNS、UPnP、Samba、网络唤醒、Web 终端、
-  流量监控、内网穿透（frpc）、磁盘管理、IPTV 组播转单播（rtp2httpd）等。
+  流量监控、磁盘管理、IPTV 组播转单播（rtp2httpd）等。
 
 **旁路由（`*-bypass.config`，由 `99-bypass` 设置）**
 - 无 WAN，所有网口 + WiFi 并入 `br-lan`，流量全走 LAN；
 - 管理 IP `192.168.6.2`，网关 / DNS 指向主路由 `192.168.6.1`（改 `99-bypass` 里的变量即可）；
 - 关闭 DHCP（由主路由分配），开启 IPv4 转发；
-- 预装插件：Samba、网络唤醒、Web 终端、流量监控、内网穿透（frpc）、磁盘管理、IPTV 组播转单播（rtp2httpd）等。
+- 预装插件：Samba、网络唤醒、Web 终端、流量监控、磁盘管理、IPTV 组播转单播（rtp2httpd）等。
+
+## FRP（服务端 / 客户端，仅路由器/旁路由）
+
+在 `frp` 下拉里选择，默认 `客户端`：
+
+- **服务端**：`frps` + LuCI 界面 `luci-app-frps`；x86_64 上还会带 RustDesk 服务端（界面 + `hbbs`/`hbbr` 二进制）。
+- **客户端**：`frpc` + LuCI 界面 `luci-app-frpc`。
+- **服务端加客户端**：两者都编译。
+- **不编译**：都不带。
+
+> RustDesk 仅 x86_64 支持（MIPS 无预编译二进制），CR660X / Newifi_D2 不会带 RustDesk。
 
 ## 默认 WiFi（仅带无线网卡的 CR660X / Newifi_D2）
 
