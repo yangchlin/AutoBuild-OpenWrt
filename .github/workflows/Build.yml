@@ -210,6 +210,8 @@ jobs:
           make defconfig
           echo "=== 主题确认（应命中 luci-theme-7dollar=y）==="
           grep -E "CONFIG_PACKAGE_luci-theme-7dollar=y" .config || echo "!!! 未找到 7dollar 主题"
+          echo "=== 中文语言包确认（应命中 luci-i18n-base-zh-cn=y）==="
+          grep -E "CONFIG_PACKAGE_luci-i18n-base-zh-cn=y" .config || echo "!!! 未找到中文语言包，界面会是英文"
 
       # ---------- 6. 写入默认配置脚本（交换机/路由器/旁路由）----------
       - name: 写入默认配置脚本
@@ -221,6 +223,9 @@ jobs:
           if [[ "$TARGET" == *switch* ]]; then
             cp ../99-switch package/base-files/files/etc/uci-defaults/99-switch
             chmod +x package/base-files/files/etc/uci-defaults/99-switch
+            # 隐藏纯交换机用不到的「网络 → 路由」菜单
+            mkdir -p package/base-files/files/usr/share/luci/menu.d
+            cp ../files/zzz-mowrt-menu.json package/base-files/files/usr/share/luci/menu.d/zzz-mowrt-menu.json
           elif [[ "$TARGET" == *bypass* ]]; then
             cp ../99-bypass package/base-files/files/etc/uci-defaults/99-bypass
             chmod +x package/base-files/files/etc/uci-defaults/99-bypass
