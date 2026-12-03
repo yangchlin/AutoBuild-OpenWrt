@@ -1,7 +1,7 @@
 # ============================================================
-#  ImmortalWrt 25.12 固件 —— 单一工作流（交换机/路由器/旁路由 各 3 款）
-#  源码：immortalwrt / openwrt-25.12
-#  主题：7Dollar（luci-theme-7dollar，设为默认）
+#  mowrt 25.12 固件（基于 OpenWrt）—— 单一工作流（交换机/路由器/旁路由 各 3 款）
+#  源码：openwrt / v25.12.6
+#  主题：Carbon 默认（另含 7Dollar / Vantage）
 #  交换机（*-switch）：99-switch——网口全并 br-lan、无 WAN、关 DHCP、192.168.6.5
 #  路由器（*.config）：99-router——保留 WAN/NAT/DHCP/PPPoE，管理 IP 192.168.6.2
 #  旁路由（*-bypass）：99-bypass——无 WAN、网关/DNS 指向主路由、192.168.6.2
@@ -36,8 +36,8 @@ on:
         default: false
 
 env:
-  REPO_URL: https://github.com/immortalwrt/immortalwrt
-  REPO_BRANCH: openwrt-25.12
+  REPO_URL: https://github.com/openwrt/openwrt
+  REPO_BRANCH: v25.12.6
   ENABLE_IPTV: ${{ github.event.inputs.iptv }}
   TZ: Asia/Shanghai
 
@@ -169,10 +169,12 @@ jobs:
         working-directory: openwrt
         run: make download -j$(nproc) || true
 
-      # ---------- 8. 编译（VERSION_DIST=mowrt 统一改发行版名）----------
+      # ---------- 8. 编译（发行版名 mowrt + 软件源走中科大镜像）----------
       - name: 编译固件
         working-directory: openwrt
-        run: make VERSION_DIST=mowrt -j$(nproc) || make VERSION_DIST=mowrt -j1 V=s
+        run: |
+          make VERSION_DIST=mowrt VERSION_NUMBER=25.12.6 VERSION_REPO='https://mirrors.ustc.edu.cn/openwrt/releases/25.12.6' -j$(nproc) \
+            || make VERSION_DIST=mowrt VERSION_NUMBER=25.12.6 VERSION_REPO='https://mirrors.ustc.edu.cn/openwrt/releases/25.12.6' -j1 V=s
 
       # ---------- 9. 上传产物 ----------
       - name: 上传固件
