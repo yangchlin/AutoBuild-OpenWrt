@@ -8,7 +8,7 @@
 #  无线：x86_64 无 WiFi；CR660X / Newifi_D2 带 WiFi
 # ============================================================
 
-name: 编译 ImmortalWrt 25.12 固件
+name: 编译 mowrt 25.12 固件
 run-name: '构建 #${{ github.run_number }} · ${{ github.event.inputs.target }}'
 
 on:
