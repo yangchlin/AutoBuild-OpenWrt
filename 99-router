@@ -9,7 +9,7 @@ IPADDR='192.168.6.2/24'
 
 uci set network.lan.ipaddr="$IPADDR"
 uci -q delete network.lan.netmask
-uci set luci.main.mediaurlbase='/luci-static/7dollar'
+uci set luci.main.mediaurlbase='/luci-static/carbon'
 
 # ---------- WiFi 默认 SSID / 密码（2.4G / 5G 分开；无无线网卡自动跳过）----------
 WIFI_SSID_2G='MyHome'             # 2.4G WiFi 名

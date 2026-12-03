@@ -3,7 +3,7 @@
 # 通用纯交换机默认配置（x86 / MT7621 DSA / armsr 均适用）
 # 首次开机由 /etc/init.d/boot 执行一次后自动删除。
 # 效果：所有物理网口并入 br-lan（无 WAN）、关 DHCP、
-#       静态管理 IP 192.168.6.5、7Dollar 设为默认主题。
+#       静态管理 IP 192.168.6.5、Carbon 设为默认主题。
 #
 
 # ---------- 1. 找到 br-lan 所属的 device 段 ----------
@@ -45,8 +45,8 @@ uci -q delete network.wan6
 # ---------- 6. 关 DHCP（纯交换机，地址由上级路由分配）----------
 uci -q set dhcp.lan.ignore='1'
 
-# ---------- 7. 设置 7Dollar 为默认主题 ----------
-uci set luci.main.mediaurlbase='/luci-static/7dollar'
+# ---------- 7. 设置 Carbon 为默认主题 ----------
+uci set luci.main.mediaurlbase='/luci-static/carbon'
 
 # ---------- 8. WiFi 默认 SSID / 密码（2.4G / 5G 分开；无无线网卡自动跳过）----------
 WIFI_SSID_2G='MyHome'             # 2.4G WiFi 名

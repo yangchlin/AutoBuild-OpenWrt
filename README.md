@@ -1,7 +1,7 @@
-# ImmortalWrt 25.12 固件（GitHub Actions 云编译）
+# mowrt 25.12 固件（GitHub Actions 云编译）
 
-使用 GitHub Actions 一键编译 [ImmortalWrt 25.12](https://github.com/immortalwrt/immortalwrt) 固件，
-默认主题为 [7Dollar](https://github.com/itsmaiGe/luci-theme-7dollar)，另预装 [Carbon](https://github.com/mrjoechen/luci-theme-carbon)、[Vantage](https://github.com/lawzhougc/luci-theme-vantage) 主题（可在「系统 → 语言和界面」里切换），以及 Vantage 仪表盘 `luci-app-vantage`。提供「纯交换机」「路由器」「旁路由」三类配置。
+基于 GitHub Actions 一键编译 [ImmortalWrt 25.12](https://github.com/immortalwrt/immortalwrt) 并定制为 **mowrt** 固件。
+默认主题为 [Carbon](https://github.com/mrjoechen/luci-theme-carbon)，另预装 [7Dollar](https://github.com/itsmaiGe/luci-theme-7dollar)、[Vantage](https://github.com/lawzhougc/luci-theme-vantage) 主题（可在「系统 → 语言和界面」里切换），以及 Vantage 仪表盘 `luci-app-vantage`。提供「纯交换机」「路由器」「旁路由」三类配置。
 
 ## 支持设备
 
@@ -20,7 +20,7 @@
 ## 用法
 
 1. 把本仓库推送到 GitHub；
-2. 打开 **Actions → 编译 ImmortalWrt 25.12 固件 → Run workflow**；
+2. 打开 **Actions → 编译 mowrt 25.12 固件 → Run workflow**；
 3. 下拉选择设备（`-switch` 交换机 / `-bypass` 旁路由 / 其余路由器）；如需要 IPTV 组播，再勾选 `iptv`，点击运行；
 4. 编译完成后，在运行页下载固件（Artifacts，保留 30 天）。
 
