@@ -208,6 +208,9 @@ jobs:
           # 根分区大小（CONFIG_TARGET_ROOTFS_PARTSIZE）已在各 *.config 里分别配置，
           # 不再在这里统一覆盖，避免所有 VMDK 一样大、插件多时空间不够。
           
+          # 修复 weechat 的循环依赖（会让 defconfig 报错并丢配置，导致中文包等丢失）
+          rm -rf package/feeds/packages/weechat package/feeds/luci/luci-app-weechat 2>/dev/null || true
+
           # 保险：删掉任何可能锁死工具链版本的行
           sed -i '/^CONFIG_GCC_VERSION=/d; /^CONFIG_GCC_USE_VERSION=/d; /^CONFIG_BINUTILS_VERSION=/d' .config
           
@@ -215,7 +218,13 @@ jobs:
           echo "=== 主题确认（应命中 luci-theme-7dollar=y）==="
           grep -E "CONFIG_PACKAGE_luci-theme-7dollar=y" .config || echo "!!! 未找到 7dollar 主题"
           echo "=== 中文语言包确认（应命中 luci-i18n-base-zh-cn=y）==="
-          grep -E "CONFIG_PACKAGE_luci-i18n-base-zh-cn=y" .config || echo "!!! 未找到中文语言包，界面会是英文"
+          if ! grep -q "CONFIG_PACKAGE_luci-i18n-base-zh-cn=y" .config; then
+            echo "!!! defconfig 丢了中文语言包，强制补回"
+            sed -i 's|^# CONFIG_PACKAGE_luci-i18n-base-zh-cn is not set.*$|CONFIG_PACKAGE_luci-i18n-base-zh-cn=y|' .config
+            grep -q "^CONFIG_PACKAGE_luci-i18n-base-zh-cn=" .config || echo 'CONFIG_PACKAGE_luci-i18n-base-zh-cn=y' >> .config
+            make defconfig
+          fi
+          grep -E "CONFIG_PACKAGE_luci-i18n-base-zh-cn=y" .config || echo "!!! 仍未找到中文语言包（该包在 feed 里不存在？）"
 
       # ---------- 6. 写入默认配置脚本（交换机/路由器/旁路由）----------
       - name: 写入默认配置脚本
