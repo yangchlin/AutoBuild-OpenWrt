@@ -49,6 +49,15 @@ on:
         required: false
         type: boolean
         default: false
+      cr660x_model:
+        description: 'CR660X 具体型号（仅 CR660X 生效）：CR6606(移动) / CR6608(联通) / CR6609(电信)'
+        required: false
+        type: choice
+        default: 'CR6606'
+        options:
+          - CR6606
+          - CR6608
+          - CR6609
 
 env:
   REPO_URL: https://github.com/openwrt/openwrt
@@ -56,6 +65,7 @@ env:
   ENABLE_IPTV: ${{ github.event.inputs.iptv }}
   FRP_ROLE: ${{ github.event.inputs.frp }}
   ENABLE_RUSTDESK: ${{ github.event.inputs.rustdesk }}
+  CR660X_MODEL: ${{ github.event.inputs.cr660x_model }}
   TZ: Asia/Shanghai
 
 jobs:
@@ -211,6 +221,20 @@ jobs:
           # 修复 weechat 的循环依赖（会让 defconfig 报错并丢配置，导致中文包等丢失）
           rm -rf package/feeds/packages/weechat package/feeds/luci/luci-app-weechat 2>/dev/null || true
 
+          # 目标设备：CR660X 由 cr660x_model 选择 CR6606/CR6608/CR6609；其余设备固定
+          case "$REAL_TARGET" in
+            x86_64*)    DEVCONF='CONFIG_TARGET_x86_64_DEVICE_generic=y' ;;
+            Newifi_D2*) DEVCONF='CONFIG_TARGET_ramips_mt7621_DEVICE_d-team_newifi-d2=y' ;;
+            CR660X*)
+              case "$CR660X_MODEL" in
+                CR6608*) DEVCONF='CONFIG_TARGET_ramips_mt7621_DEVICE_xiaomi_mi-router-cr6608=y' ;;
+                CR6609*) DEVCONF='CONFIG_TARGET_ramips_mt7621_DEVICE_xiaomi_mi-router-cr6609=y' ;;
+                *)       DEVCONF='CONFIG_TARGET_ramips_mt7621_DEVICE_xiaomi_mi-router-cr6606=y' ;;
+              esac
+              echo "$DEVCONF" >> .config
+              ;;
+          esac
+
           # 保险：删掉任何可能锁死工具链版本的行
           sed -i '/^CONFIG_GCC_VERSION=/d; /^CONFIG_GCC_USE_VERSION=/d; /^CONFIG_BINUTILS_VERSION=/d' .config
           
@@ -226,11 +250,6 @@ jobs:
           fi
           grep -E "CONFIG_PACKAGE_luci-i18n-base-zh-cn=y" .config || echo "!!! 仍未找到中文语言包（该包在 feed 里不存在？）"
           echo "=== 目标设备确认 ==="
-          case "$REAL_TARGET" in
-            x86_64*)    DEVCONF='CONFIG_TARGET_x86_64_DEVICE_generic=y' ;;
-            CR660X*)    DEVCONF='CONFIG_TARGET_ramips_mt7621_DEVICE_xiaomi_mi-router-cr660x=y' ;;
-            Newifi_D2*) DEVCONF='CONFIG_TARGET_ramips_mt7621_DEVICE_d-team_newifi-d2=y' ;;
-          esac
           grep -qF "$DEVCONF" .config && echo "设备 OK：$DEVCONF" || echo "!!! 目标设备未选中（$DEVCONF），镜像可能是错的"
 
       # ---------- 6. 写入默认配置脚本（交换机/路由器/旁路由）----------
