@@ -23,7 +23,7 @@
 
 1. 把本仓库推送到 GitHub；
 2. 打开 **Actions → 编译 mowrt 25.12 固件 → Run workflow**；
-3. 下拉选择「设备+模式」（如 `X86_64-纯交换机`、`CR660X-路由器`、`Newifi_D2-旁路由`）；如需要 IPTV 组播，勾选 `iptv`；在 `frp` 里选服务端/客户端，需要 RustDesk 再勾 `rustdesk`；如果是 CR660X，在 `cr660x_model` 里选具体型号（CR6606/CR6608/CR6609）；点击运行；
+3. 下拉选择「设备+模式」（如 `X86_64-纯交换机`、`CR660X-路由器`、`Newifi_D2-旁路由`）；如需要 IPTV 组播，勾选 `iptv`；在 `frp` 里选服务端/客户端，需要 RustDesk 再勾 `rustdesk`；如果是 CR660X，在 `cr660x_model` 里选具体型号（CR6606/CR6608/CR6609）；可选在 `ipaddr` / `gateway` 填自定义管理 IP / 上游网关，在 `wifi_ssid_2g` / `wifi_ssid_5g` / `wifi_pass` 填 WiFi 名称与密码（留空都用默认）；点击运行；
 4. 编译完成后，在运行页下载固件（Artifacts，保留 30 天）。
 
 ## 三类固件的默认行为
@@ -75,7 +75,7 @@ x86_64 勾选 RustDesk 时，构建会自动下载 `hbbs`/`hbbr` 放进镜像；
 ## 默认 WiFi（仅带无线网卡的 CR660X / Newifi_D2）
 
 - 2.4G：`MyHome`，5G：`MyHome-5G`；
-- 密码：`12345467890`（WPA2-PSK 加密）；
+- 密码：`1234567890`（WPA2-PSK 加密）；
 - 要改的话，编辑 `99-switch` / `99-router` / `99-bypass` 里的 `WIFI_SSID_2G` / `WIFI_SSID_5G` / `WIFI_PASS` 即可。
 
 ## 目录说明
