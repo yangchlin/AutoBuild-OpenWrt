@@ -60,7 +60,7 @@ x86_64 勾选 RustDesk 时，构建会自动下载 `hbbs`/`hbbr` 放进镜像；
 
 | 配置 | 默认 |
 |---|---|
-| `x86_64-switch.config` | 195 |
+| `x86_64-switch.config` | 96 |
 | `x86_64.config` | 512 |
 | `x86_64-bypass.config` | 512 |
 
