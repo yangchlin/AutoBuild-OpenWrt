@@ -53,7 +53,7 @@ uci set luci.main.lang='zh_cn'
 # ---------- 8. WiFi 默认 SSID / 密码（2.4G / 5G 分开；无无线网卡自动跳过）----------
 WIFI_SSID_2G='MyHome'             # 2.4G WiFi 名
 WIFI_SSID_5G='MyHome-5G'          # 5G WiFi 名
-WIFI_PASS='12345467890'           # WiFi 密码
+WIFI_PASS='1234567890'            # WiFi 密码
 if [ -n "$(ls /sys/class/ieee80211/ 2>/dev/null)" ]; then
     /sbin/wifi config 2>/dev/null || true
     i=0
