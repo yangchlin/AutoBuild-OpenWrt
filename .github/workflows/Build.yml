@@ -225,6 +225,13 @@ jobs:
             make defconfig
           fi
           grep -E "CONFIG_PACKAGE_luci-i18n-base-zh-cn=y" .config || echo "!!! 仍未找到中文语言包（该包在 feed 里不存在？）"
+          echo "=== 目标设备确认 ==="
+          case "$REAL_TARGET" in
+            x86_64*)    DEVCONF='CONFIG_TARGET_x86_64_DEVICE_generic=y' ;;
+            CR660X*)    DEVCONF='CONFIG_TARGET_ramips_mt7621_DEVICE_xiaomi_mi-router-cr660x=y' ;;
+            Newifi_D2*) DEVCONF='CONFIG_TARGET_ramips_mt7621_DEVICE_d-team_newifi-d2=y' ;;
+          esac
+          grep -qF "$DEVCONF" .config && echo "设备 OK：$DEVCONF" || echo "!!! 目标设备未选中（$DEVCONF），镜像可能是错的"
 
       # ---------- 6. 写入默认配置脚本（交换机/路由器/旁路由）----------
       - name: 写入默认配置脚本
