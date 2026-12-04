@@ -10,20 +10,20 @@
 | 类型 | 设备 | 配置文件 | WiFi |
 | --- | --- | --- | --- |
 | 交换机 | x86_64（裸机 + PVE/VMware/ISO） | `x86_64-switch.config` | 无 |
-| 交换机 | 小米 CR660X | `CR660X-switch.config` | 有（MT7915 WiFi6） |
+| 交换机 | 小米 CR6606/6608/6609（CR660X） | `CR660X-switch.config` | 有（MT7915 WiFi6） |
 | 交换机 | 新路由 3 D2 | `Newifi_D2-switch.config` | 有（MT7603E + MT7612E） |
 | 路由器 | x86_64 软路由 | `x86_64.config` | 无 |
-| 路由器 | 小米 CR660X | `CR660X.config` | 有（MT7915 WiFi6） |
+| 路由器 | 小米 CR6606/6608/6609（CR660X） | `CR660X.config` | 有（MT7915 WiFi6） |
 | 路由器 | 新路由 3 D2 | `Newifi_D2.config` | 有（MT7603E + MT7612E） |
 | 旁路由 | x86_64 | `x86_64-bypass.config` | 无 |
-| 旁路由 | 小米 CR660X | `CR660X-bypass.config` | 有（MT7915 WiFi6） |
+| 旁路由 | 小米 CR6606/6608/6609（CR660X） | `CR660X-bypass.config` | 有（MT7915 WiFi6） |
 | 旁路由 | 新路由 3 D2 | `Newifi_D2-bypass.config` | 有（MT7603E + MT7612E） |
 
 ## 用法
 
 1. 把本仓库推送到 GitHub；
 2. 打开 **Actions → 编译 mowrt 25.12 固件 → Run workflow**；
-3. 下拉选择「设备+模式」（如 `X86_64-纯交换机`、`CR660X-路由器`、`Newifi_D2-旁路由`）；如需要 IPTV 组播，勾选 `iptv`；在 `frp` 里选服务端/客户端，需要 RustDesk 再勾 `rustdesk`；点击运行；
+3. 下拉选择「设备+模式」（如 `X86_64-纯交换机`、`CR660X-路由器`、`Newifi_D2-旁路由`）；如需要 IPTV 组播，勾选 `iptv`；在 `frp` 里选服务端/客户端，需要 RustDesk 再勾 `rustdesk`；如果是 CR660X，在 `cr660x_model` 里选具体型号（CR6606/CR6608/CR6609）；点击运行；
 4. 编译完成后，在运行页下载固件（Artifacts，保留 30 天）。
 
 ## 三类固件的默认行为
