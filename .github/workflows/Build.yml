@@ -78,10 +78,13 @@ on:
         description: 'WiFi 密码（可选；留空用 1234567890；至少 8 位）'
         required: false
         type: string
+      mtk_wifi:
+        description: '使用 MTK 闭源 WiFi 驱动（仅 CR660X 的 MT7915；来自 Heleguo/immortalwrt，替换开源 mt7915e）'
+        required: false
+        type: boolean
+        default: false
 
 env:
-  REPO_URL: https://github.com/openwrt/openwrt
-  REPO_BRANCH: v25.12.6
   ENABLE_IPTV: ${{ github.event.inputs.iptv }}
   FRP_ROLE: ${{ github.event.inputs.frp }}
   ENABLE_RUSTDESK: ${{ github.event.inputs.rustdesk }}
@@ -91,6 +94,7 @@ env:
   WIFI_SSID_2G: ${{ github.event.inputs.wifi_ssid_2g }}
   WIFI_SSID_5G: ${{ github.event.inputs.wifi_ssid_5g }}
   WIFI_PASS: ${{ github.event.inputs.wifi_pass }}
+  ENABLE_MTK_WIFI: ${{ github.event.inputs.mtk_wifi }}
   TZ: Asia/Shanghai
 
 jobs:
@@ -105,18 +109,24 @@ jobs:
         run: |
           # 将下拉菜单的中文映射回仓库中实际存在的英文配置文件名
           case "${{ github.event.inputs.target }}" in
-            "X86_64-纯交换机") echo "REAL_TARGET=x86_64-switch" >> $GITHUB_ENV ;;
-            "CR660X-纯交换机") echo "REAL_TARGET=CR660X-switch" >> $GITHUB_ENV ;;
-            "Newifi_D2-纯交换机") echo "REAL_TARGET=Newifi_D2-switch" >> $GITHUB_ENV ;;
-            "X86_64-路由器") echo "REAL_TARGET=x86_64" >> $GITHUB_ENV ;;
-            "CR660X-路由器") echo "REAL_TARGET=CR660X" >> $GITHUB_ENV ;;
-            "Newifi_D2-路由器") echo "REAL_TARGET=Newifi_D2" >> $GITHUB_ENV ;;
-            "X86_64-旁路由") echo "REAL_TARGET=x86_64-bypass" >> $GITHUB_ENV ;;
-            "CR660X-旁路由") echo "REAL_TARGET=CR660X-bypass" >> $GITHUB_ENV ;;
-            "Newifi_D2-旁路由") echo "REAL_TARGET=Newifi_D2-bypass" >> $GITHUB_ENV ;;
+            "X86_64-纯交换机") REAL_TARGET=x86_64-switch ;;
+            "CR660X-纯交换机") REAL_TARGET=CR660X-switch ;;
+            "Newifi_D2-纯交换机") REAL_TARGET=Newifi_D2-switch ;;
+            "X86_64-路由器") REAL_TARGET=x86_64 ;;
+            "CR660X-路由器") REAL_TARGET=CR660X ;;
+            "Newifi_D2-路由器") REAL_TARGET=Newifi_D2 ;;
+            "X86_64-旁路由") REAL_TARGET=x86_64-bypass ;;
+            "CR660X-旁路由") REAL_TARGET=CR660X-bypass ;;
+            "Newifi_D2-旁路由") REAL_TARGET=Newifi_D2-bypass ;;
             *) echo "未知目标，请检查选项"; exit 1 ;;
           esac
-          echo "解析结果：${{ env.REAL_TARGET }}"
+          echo "REAL_TARGET=$REAL_TARGET" >> $GITHUB_ENV
+          # MTK 设备（CR660X / Newifi_D2）用 Heleguo 的源（含 MTK 闭源 WiFi 驱动）；x86_64 用官方源
+          case "$REAL_TARGET" in
+            CR660X*|Newifi_D2*) echo "REPO_URL=https://github.com/Heleguo/immortalwrt" >> $GITHUB_ENV; echo "REPO_BRANCH=openwrt-25.12" >> $GITHUB_ENV ;;
+            *) echo "REPO_URL=https://github.com/openwrt/openwrt" >> $GITHUB_ENV; echo "REPO_BRANCH=v25.12.6" >> $GITHUB_ENV ;;
+          esac
+          echo "解析结果：$REAL_TARGET"
 
       # ---------- 1. 检出仓库 ----------
       - name: 检出仓库
@@ -259,6 +269,15 @@ jobs:
               echo "$DEVCONF" >> .config
               ;;
           esac
+
+          # MTK 闭源 WiFi 驱动（可选，仅 CR660X 的 MT7915）：替换开源 mt7915e
+          if [[ "$REAL_TARGET" == CR660X* && "$ENABLE_MTK_WIFI" == "true" ]]; then
+            sed -i 's|^CONFIG_PACKAGE_kmod-mt7915e=y|# CONFIG_PACKAGE_kmod-mt7915e is not set|' .config
+            echo 'CONFIG_PACKAGE_mt7915=y' >> .config
+            echo 'CONFIG_PACKAGE_wifi-profile=y' >> .config
+            echo 'CONFIG_PACKAGE_datconf=y' >> .config
+            echo 'CONFIG_PACKAGE_luci-app-mtk=y' >> .config
+          fi
 
           # 保险：删掉任何可能锁死工具链版本的行
           sed -i '/^CONFIG_GCC_VERSION=/d; /^CONFIG_GCC_USE_VERSION=/d; /^CONFIG_BINUTILS_VERSION=/d' .config
