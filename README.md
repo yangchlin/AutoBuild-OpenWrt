@@ -3,6 +3,8 @@
 基于 GitHub Actions 一键编译 [OpenWrt 25.12.6](https://github.com/openwrt/openwrt) 并定制为 **mowrt** 固件。
 默认主题为 [Carbon](https://github.com/mrjoechen/luci-theme-carbon)，另预装 [7Dollar](https://github.com/itsmaiGe/luci-theme-7dollar)、[Vantage](https://github.com/lawzhougc/luci-theme-vantage) 主题（可在「系统 → 语言和界面」里切换），以及 Vantage 仪表盘 `luci-app-vantage`。提供「纯交换机」「路由器」「旁路由」三类配置。软件包源默认走[中科大镜像](https://mirrors.ustc.edu.cn/openwrt/releases/25.12.6)。
 
+**中文界面**：配置里用 `CONFIG_LUCI_LANG_zh_Hans=y`（总开关，所有已装 app 的中文翻译默认开启）+ 各 `luci-i18n-*-zh-cn` 包，编译时若 `defconfig` 丢了中文包会自动补回。
+
 ## 支持设备
 
 | 类型 | 设备 | 配置文件 | WiFi |
