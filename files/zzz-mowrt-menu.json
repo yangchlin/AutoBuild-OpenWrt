@@ -4,5 +4,17 @@
 		"order": 30,
 		"action": { "type": "view", "path": "network/routes" },
 		"depends": { "fs": { "/nonexistent": "executable" } }
+	},
+	"admin/status/routes": {
+		"title": "Routing",
+		"order": 2,
+		"action": { "type": "view", "path": "status/routes" },
+		"depends": { "fs": { "/nonexistent": "executable" } }
+	},
+	"admin/status/routesj": {
+		"title": "Routing",
+		"order": 2,
+		"action": { "type": "view", "path": "status/routesj" },
+		"depends": { "fs": { "/nonexistent": "executable" } }
 	}
 }
