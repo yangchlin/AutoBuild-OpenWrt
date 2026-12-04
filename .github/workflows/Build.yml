@@ -58,6 +58,26 @@ on:
           - CR6606
           - CR6608
           - CR6609
+      ipaddr:
+        description: '管理 IP（可选，如 192.168.6.5；留空用默认：交换机 192.168.6.5 / 路由与旁路由 192.168.6.2）'
+        required: false
+        type: string
+      gateway:
+        description: '上游网关（可选，仅交换机/旁路由；留空则按 IP 推导同网段 .1）'
+        required: false
+        type: string
+      wifi_ssid_2g:
+        description: '2.4G WiFi 名称（可选；留空用 MyHome）'
+        required: false
+        type: string
+      wifi_ssid_5g:
+        description: '5G WiFi 名称（可选；留空用 MyHome-5G）'
+        required: false
+        type: string
+      wifi_pass:
+        description: 'WiFi 密码（可选；留空用 1234567890；至少 8 位）'
+        required: false
+        type: string
 
 env:
   REPO_URL: https://github.com/openwrt/openwrt
@@ -66,6 +86,11 @@ env:
   FRP_ROLE: ${{ github.event.inputs.frp }}
   ENABLE_RUSTDESK: ${{ github.event.inputs.rustdesk }}
   CR660X_MODEL: ${{ github.event.inputs.cr660x_model }}
+  IPADDR: ${{ github.event.inputs.ipaddr }}
+  GWADDR: ${{ github.event.inputs.gateway }}
+  WIFI_SSID_2G: ${{ github.event.inputs.wifi_ssid_2g }}
+  WIFI_SSID_5G: ${{ github.event.inputs.wifi_ssid_5g }}
+  WIFI_PASS: ${{ github.event.inputs.wifi_pass }}
   TZ: Asia/Shanghai
 
 jobs:
@@ -272,6 +297,35 @@ jobs:
             cp ../99-router package/base-files/files/etc/uci-defaults/99-router
             chmod +x package/base-files/files/etc/uci-defaults/99-router
           fi
+          # 自定义管理 IP / 网关（用户填写时生效；网关留空则按 IP 推导同网段 .1）
+          IP="${IPADDR%%/*}"
+          GW="$GWADDR"
+          if [ -n "$IP" ] && [ -z "$GW" ]; then
+            GW="$(echo "$IP" | cut -d. -f1-3).1"
+          fi
+          case "$TARGET" in
+            *switch*)
+              if [ -n "$IP" ]; then sed -i "s|192\.168\.6\.5/24|${IP}/24|" package/base-files/files/etc/uci-defaults/99-switch; fi
+              if [ -n "$GW" ]; then sed -i "s|GATEWAY='192\.168\.6\.1'|GATEWAY='${GW}'|" package/base-files/files/etc/uci-defaults/99-switch; fi
+              ;;
+            *bypass*)
+              if [ -n "$IP" ]; then sed -i "s|192\.168\.6\.2/24|${IP}/24|" package/base-files/files/etc/uci-defaults/99-bypass; fi
+              if [ -n "$GW" ]; then sed -i "s|GATEWAY='192\.168\.6\.1'|GATEWAY='${GW}'|" package/base-files/files/etc/uci-defaults/99-bypass; fi
+              ;;
+            *)
+              if [ -n "$IP" ]; then sed -i "s|192\.168\.6\.2/24|${IP}/24|" package/base-files/files/etc/uci-defaults/99-router; fi
+              ;;
+          esac
+          # 自定义 WiFi 名称/密码（用户填写时生效）
+          esc() { printf '%s' "$1" | sed 's/[\\&|]/\\&/g'; }
+          case "$TARGET" in
+            *switch*) DEST="package/base-files/files/etc/uci-defaults/99-switch" ;;
+            *bypass*) DEST="package/base-files/files/etc/uci-defaults/99-bypass" ;;
+            *)        DEST="package/base-files/files/etc/uci-defaults/99-router" ;;
+          esac
+          if [ -n "$WIFI_SSID_2G" ]; then sed -i "s|WIFI_SSID_2G='MyHome'|WIFI_SSID_2G='$(esc "$WIFI_SSID_2G")'|" "$DEST"; fi
+          if [ -n "$WIFI_SSID_5G" ]; then sed -i "s|WIFI_SSID_5G='MyHome-5G'|WIFI_SSID_5G='$(esc "$WIFI_SSID_5G")'|" "$DEST"; fi
+          if [ -n "$WIFI_PASS" ]; then sed -i "s|WIFI_PASS='1234567890'|WIFI_PASS='$(esc "$WIFI_PASS")'|" "$DEST"; fi
           # IPTV 组播配置：仅路由器/旁路由，且用户勾选 iptv 时才写入
           if [[ "$TARGET" != *switch* && "$ENABLE_IPTV" == "true" ]]; then
             cp ../99-iptv package/base-files/files/etc/uci-defaults/99-iptv
