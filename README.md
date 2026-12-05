@@ -25,7 +25,7 @@
 
 1. 把本仓库推送到 GitHub；
 2. 打开 **Actions → 编译 mowrt 25.12 固件 → Run workflow**；
-3. 下拉选择「设备+模式」（如 `X86_64-纯交换机`、`CR660X-路由器`、`Newifi_D2-旁路由`）；如需要 IPTV 组播，勾选 `iptv`；在 `frp` 里选服务端/客户端，需要 RustDesk 再勾 `rustdesk`；如果是 CR660X，在 `cr660x_model` 里选具体型号（CR6606/CR6608/CR6609）；可选在 `ipaddr` / `gateway` 填自定义管理 IP / 上游网关，在 `wifi_ssid_2g` / `wifi_ssid_5g` / `wifi_pass` 填 WiFi 名称与密码（留空都用默认）；点击运行；
+3. 下拉选择「设备+模式」（如 `X86_64-纯交换机`、`CR660X-路由器`、`Newifi_D2-旁路由`）；如需要 IPTV 组播（`rtp2httpd` + `luci-app-rtp2httpd` + `igmpproxy` + 99-iptv 默认配置），勾选 `iptv`；在 `frp` 里选服务端/客户端，需要 RustDesk 再勾 `rustdesk`；如果是 CR660X，在 `cr660x_model` 里选具体型号（CR6606/CR6608/CR6609）；可选在 `ipaddr` / `gateway` 填自定义管理 IP / 上游网关，在 `wifi_ssid_2g` / `wifi_ssid_5g` / `wifi_pass` 填 WiFi 名称与密码（留空都用默认）；点击运行；
 4. 编译完成后，在运行页下载固件（Artifacts，保留 30 天）。
 
 ## 三类固件的默认行为
@@ -42,14 +42,13 @@
 **路由器（`*.config`，由 `99-router` 设置）**
 - 保留 WAN / NAT / DHCP / PPPoE；
 - 管理 IP `192.168.6.2`；
-- 预装常用插件（无科学上网）：DDNS、UPnP、Samba、网络唤醒、Web 终端、
-  流量监控、磁盘管理、IPTV 组播转单播（rtp2httpd）等。
+- 不含额外插件（已精简）；USB 存储设备保留 Samba / 磁盘管理，需要其它插件时在对应 `.config` 里自行加回。
 
 **旁路由（`*-bypass.config`，由 `99-bypass` 设置）**
 - 无 WAN，所有网口 + WiFi 并入 `br-lan`，流量全走 LAN；
 - 管理 IP `192.168.6.2`，网关 / DNS 指向主路由 `192.168.6.1`（改 `99-bypass` 里的变量即可）；
 - 关闭 DHCP（由主路由分配），开启 IPv4 转发；
-- 预装插件：Samba、网络唤醒、Web 终端、流量监控、磁盘管理、IPTV 组播转单播（rtp2httpd）等。
+- 不含额外插件（已精简）；USB 存储设备保留 Samba / 磁盘管理，需要其它插件时在对应 `.config` 里自行加回。
 
 ## FRP / RustDesk（仅路由器/旁路由，两个独立选项）
 
@@ -88,6 +87,6 @@ x86_64 勾选 RustDesk 时，构建会自动下载 `hbbs`/`hbbr` 放进镜像；
 - `*-bypass.config` — 旁路由配置；
 - `99-switch` / `99-router` / `99-bypass` — 三类固件的首次开机默认配置脚本；
 - `99-iptv` — 路由器/旁路由的可选 IPTV 组播 + IGMP 默认配置（构建时勾选 `iptv` 才写入；改 `IPTV_IFACE` 启用 igmpproxy 转发）；
-- `files/banner` / `files/apk-cheatsheet.sh` / `files/00-passwordless-root.sh` — 自定义 SSH 登录 banner（mowrt）、中文 apk 提示与 root 密码警告；`files/openwrt_release` / `files/os-release` — 发行版名 mowrt；`files/zzz-mowrt-menu.json` — 纯交换机隐藏「网络 → 路由」菜单。
+- `files/banner` / `files/apk-cheatsheet.sh` / `files/00-passwordless-root.sh` — 自定义 SSH 登录 banner（mowrt）、中文 apk 提示与 root 密码警告；`files/openwrt_release` / `files/os-release` — 发行版名 mowrt；`files/zzz-mowrt-menu.json` — 纯交换机隐藏「网络 → 路由」菜单；`files/mtk-zh.py` — 汉化 MTK 闭源 WiFi 界面；`files/20-mtk-wifi-bridge` — 把 MTK WiFi 的 AP 接口自动加入 `br-lan`。
 
 > rtp2httpd 固定为 **v3.17.2**（feed 锁在 `v3.17.2` 标签 + `Makefile.versioned`），保证 `luci-app-rtp2httpd` 与二进制版本一致。

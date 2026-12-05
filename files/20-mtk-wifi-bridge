@@ -1,0 +1,11 @@
+#!/bin/sh
+# MTK 闭源 WiFi：把 AP 接口（ra0 / rax0 / rai0 / rae0 等）自动加入 br-lan
+# 由 /etc/hotplug.d/net 在接口出现时触发。
+[ "$ACTION" = "add" ] || exit 0
+
+case "$INTERFACE" in
+	ra[0-9]*|rax[0-9]*|rai[0-9]*|rae[0-9]*)
+		[ -e /sys/class/net/br-lan ] || exit 0
+		ip link set "$INTERFACE" master br-lan 2>/dev/null
+		;;
+esac
