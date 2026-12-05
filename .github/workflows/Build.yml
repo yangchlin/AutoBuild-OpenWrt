@@ -270,9 +270,12 @@ jobs:
               ;;
           esac
 
-          # MTK 闭源 WiFi 驱动（可选，仅 CR660X 的 MT7915）：替换开源 mt7915e
+          # MTK 闭源 WiFi 驱动（可选，仅 CR660X 的 MT7915）：整套替换开源 WiFi 栈
           if [[ "$REAL_TARGET" == CR660X* && "$ENABLE_MTK_WIFI" == "true" ]]; then
-            sed -i 's|^CONFIG_PACKAGE_kmod-mt7915e=y|# CONFIG_PACKAGE_kmod-mt7915e is not set|' .config
+            # 去掉开源 WiFi 栈（mt7915e / hostapd / iw / iwinfo / wifi-scripts），否则 /sbin/wifi 冲突
+            for p in kmod-mt7915e kmod-mt7915-firmware wpad-basic-mbedtls iw iwinfo libiwinfo-lua wifi-scripts; do
+              sed -i "s|^CONFIG_PACKAGE_${p}=y|# CONFIG_PACKAGE_${p} is not set|" .config
+            done
             echo 'CONFIG_PACKAGE_mt7915=y' >> .config
             echo 'CONFIG_PACKAGE_wifi-profile=y' >> .config
             echo 'CONFIG_PACKAGE_datconf=y' >> .config
