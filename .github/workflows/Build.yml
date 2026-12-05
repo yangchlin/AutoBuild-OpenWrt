@@ -30,7 +30,7 @@ on:
           - CR660X-旁路由
           - Newifi_D2-旁路由
       iptv:
-        description: '启用 IPTV 组播/IGMP 默认配置（99-iptv，仅路由器/旁路由；不需要就不勾）'
+        description: '编译 IPTV 相关（rtp2httpd + luci-app-rtp2httpd + igmpproxy + 99-iptv 默认配置，仅路由器/旁路由；不需要就不勾）'
         required: false
         type: boolean
         default: false
@@ -38,7 +38,7 @@ on:
         description: 'FRP 角色（仅路由器/旁路由）：不编译 / 服务端(frps) / 客户端(frpc) / 服务端加客户端'
         required: false
         type: choice
-        default: '客户端'
+        default: '不编译'
         options:
           - 不编译
           - 服务端
@@ -222,6 +222,26 @@ jobs:
           ls -l package/base-files/files/usr/bin/ 2>/dev/null || true
           [ -f package/base-files/files/usr/bin/hbbs ] || echo "!! 未取得 RustDesk 二进制（该架构可能无预编译包），界面仍会编译，可刷机后手动上传 hbbs/hbbr"
 
+      # ---------- 4.7 MTK WiFi 适配（汉化 + 自动桥接 br-lan，仅 CR660X + mtk_wifi）----------
+      - name: MTK WiFi 适配（汉化 + 自动桥接 br-lan）
+        run: |
+          [ "$ENABLE_MTK_WIFI" = "true" ] || { echo "未启用 MTK 驱动，跳过"; exit 0; }
+          case "$REAL_TARGET" in CR660X*) ;; *) echo "非 CR660X，跳过"; exit 0 ;; esac
+
+          # 1) 汉化 LuCI 页面
+          D=openwrt/package/mtk/luci-app-mtk/luasrc/view/admin_mtk
+          if [ -d "$D" ]; then
+            python3 files/mtk-zh.py "$D"
+          else
+            echo "未找到 $D，跳过汉化"
+          fi
+
+          # 2) WiFi 接口自动加入 br-lan
+          mkdir -p openwrt/package/base-files/files/etc/hotplug.d/net
+          cp files/20-mtk-wifi-bridge openwrt/package/base-files/files/etc/hotplug.d/net/20-mtk-wifi-bridge
+          chmod +x openwrt/package/base-files/files/etc/hotplug.d/net/20-mtk-wifi-bridge
+          echo "已加入 MTK WiFi 自动桥接脚本"
+
       # ---------- 5. 载入配置 + defconfig 补全 ----------
       - name: 载入配置并 defconfig 补全
         working-directory: openwrt
@@ -250,6 +270,13 @@ jobs:
             fi
           fi
           
+          # IPTV（可选，仅路由器/旁路由）：rtp2httpd + igmpproxy
+          if [[ "$REAL_TARGET" != *switch* && "$ENABLE_IPTV" == "true" ]]; then
+            echo 'CONFIG_PACKAGE_rtp2httpd=y' >> .config
+            echo 'CONFIG_PACKAGE_luci-app-rtp2httpd=y' >> .config
+            echo 'CONFIG_PACKAGE_igmpproxy=y' >> .config
+          fi
+
           # 根分区大小（CONFIG_TARGET_ROOTFS_PARTSIZE）已在各 *.config 里分别配置，
           # 不再在这里统一覆盖，避免所有 VMDK 一样大、插件多时空间不够。
           
